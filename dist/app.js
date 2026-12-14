@@ -23,7 +23,8 @@ import {
  openFlavorSearchDialog,
  prepareSearchIndex,
  profileForCategory,
-} from './search-filter.js?v=20261209c';
+ scoreSearchRelevance,
+} from './search-filter.js?v=20261214a';
 import {
  buildUserTasteProfile,
  computeTasteBonus,
@@ -529,6 +530,24 @@ function renderSidebar(){
    }).join('')
   +'</div>';
 }
+let prevSortBeforeSearch='recommend';
+let wasQueryActive=false;
+function syncSearchSortMode(hasQuery){
+ const sortEl=$('#sort');
+ const relOpt=sortEl?.querySelector('option[value="relevance"]');
+ if(!sortEl||!relOpt)return;
+ if(hasQuery){
+  relOpt.hidden=false;
+  if(!wasQueryActive){
+   if(sortEl.value!=='relevance')prevSortBeforeSearch=sortEl.value;
+   sortEl.value='relevance';
+  }
+ }else{
+  relOpt.hidden=true;
+  if(sortEl.value==='relevance')sortEl.value=prevSortBeforeSearch||'recommend';
+ }
+ wasQueryActive=hasQuery;
+}
 function render(){
  renderSidebar();
  const query=$('#search').value.trim().toLowerCase(),budgetVal=$('#budget').value,type=$('#type').value;
@@ -540,13 +559,19 @@ function render(){
  const kinds=[...new Set(base.map(w=>w.kind).filter(Boolean))].sort();
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
- const compiledQuery=compileSearchQuery($('#search').value);
+ const rawSearchText=$('#search').value;
+ const compiledQuery=compileSearchQuery(rawSearchText);
+ syncSearchSortMode(Boolean(compiledQuery));
  const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&matchesBudget(w.price,budgetVal));
  let filteredBase=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
  let usedFuzzy=false;
  let fuzzyRankMap=null;
+ let relevanceMap=null;
+ if(compiledQuery&&filteredBase.length){
+  relevanceMap=new Map(filteredBase.map(w=>[String(w.id),scoreSearchRelevance(w,rawSearchText,compiledQuery)]));
+ }
  if(compiledQuery&&!filteredBase.length){
-  const fuzzyHits=fuzzyFallbackFilter(preQueryBase,$('#search').value);
+  const fuzzyHits=fuzzyFallbackFilter(preQueryBase,rawSearchText);
   if(fuzzyHits.length){
    filteredBase=fuzzyHits;
    usedFuzzy=true;
@@ -578,6 +603,18 @@ function render(){
    const sa=lastMatchMap.get(String(a.id))?.score||0;
    const sb=lastMatchMap.get(String(b.id))?.score||0;
    if(sb!==sa)return sb-sa;
+  }
+  if(order==='relevance'){
+   if(usedFuzzy&&fuzzyRankMap){
+    const ra=fuzzyRankMap.get(String(a.id))??99999;
+    const rb=fuzzyRankMap.get(String(b.id))??99999;
+    if(ra!==rb)return ra-rb;
+   }else if(relevanceMap){
+    const sa=relevanceMap.get(String(a.id))??0;
+    const sb=relevanceMap.get(String(b.id))??0;
+    if(sb!==sa)return sb-sa;
+   }
+   return rec(b)-rec(a);
   }
   if(usedFuzzy&&order==='recommend'&&fuzzyRankMap){
    const ra=fuzzyRankMap.get(String(a.id))??99999;

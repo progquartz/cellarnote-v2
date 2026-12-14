@@ -341,7 +341,7 @@
           clear: () => { budgetSelect.value = ''; dispatchInput(budgetSelect); },
         });
       }
-      if (sortSelect && sortSelect.value !== 'recommend') {
+      if (sortSelect && sortSelect.value !== 'recommend' && sortSelect.value !== 'relevance') {
         const text = sortSelect.options[sortSelect.selectedIndex]?.text || sortSelect.value;
         chips.push({
           label: '정렬',

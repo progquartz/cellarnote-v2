@@ -283,6 +283,8 @@ for (const group of SYNONYM_GROUPS) {
 const SORTED_COMPOUND_KEYS = [...new Set(COMPOUND_KEYS)].sort((a, b) => b.length - a.length);
 
 function indexItem(w) {
+  w._sName = normalizeSearchText(w.name || '');
+  w._sEn = normalizeSearchText(w.en || '');
   w._sNorm = normalizeSearchText([w.name, w.en, w.grapes, w.producer, w.kind, w.country, w.region].join(' '));
   w._sAcro = extractWordAcronym(w.name);
   w._sCho = extractChoseong(w.name || '');
@@ -370,6 +372,75 @@ function matchAlts(hay, acro, alts) {
     if (t.length >= 2 && acro && acro.includes(t)) return true;
   }
   return false;
+}
+
+const PKG_NOISE_RE = /패키지|기획|전용잔|글라스|선물세트|세트|케이스|미니어쳐|미니어처/;
+
+/**
+ * Score search relevance for ranking matched items (higher = more accurate match).
+ * Prioritizes: exact name > prefix name > full phrase in name > name token hits > metadata hits.
+ */
+export function scoreSearchRelevance(item, rawQuery, compiled) {
+  if (!compiled || !compiled.length) return 0;
+  if (item._sName === undefined) indexItem(item);
+
+  const name = item._sName || '';
+  const en = item._sEn || '';
+  const acro = item._sAcro || '';
+  const cho = item._sCho || '';
+  const qFull = normalizeSearchText(rawQuery);
+  let score = 0;
+
+  if (qFull) {
+    if (name === qFull || (en && en === qFull)) {
+      score += 1200;
+    } else if (name.startsWith(qFull) || (en && en.startsWith(qFull))) {
+      const targetLen = name.startsWith(qFull) ? name.length : en.length;
+      score += 750 + Math.max(0, 60 - (targetLen - qFull.length) * 2);
+    } else {
+      const idxKo = name.indexOf(qFull);
+      const idxEn = en ? en.indexOf(qFull) : -1;
+      if (idxKo >= 0 || idxEn >= 0) {
+        const pos = idxKo >= 0 ? idxKo : idxEn;
+        const targetLen = idxKo >= 0 ? name.length : en.length;
+        score += 450 + Math.max(0, 40 - pos * 2) + Math.max(0, 30 - (targetLen - qFull.length));
+      }
+    }
+  }
+
+  for (let i = 0; i < compiled.length; i++) {
+    const clause = compiled[i];
+    if (Array.isArray(clause)) {
+      if (matchAlts(name, acro, clause) || (en && matchAlts(en, '', clause))) {
+        score += 120;
+      } else {
+        score += 25;
+      }
+    } else if (clause.cho) {
+      if (cho.startsWith(clause.cho)) score += 200;
+      else if (cho.includes(clause.cho)) score += 110;
+    } else if (clause.parts) {
+      if (name.includes(clause.whole) || (en && en.includes(clause.whole))) {
+        score += 180;
+      } else {
+        let nameHits = 0;
+        for (let j = 0; j < clause.parts.length; j++) {
+          if (matchAlts(name, acro, clause.parts[j]) || (en && matchAlts(en, '', clause.parts[j]))) {
+            nameHits++;
+          }
+        }
+        score += nameHits * 75 + (clause.parts.length - nameHits) * 20;
+      }
+    }
+  }
+
+  // Slight preference for standalone bottles over gift/package sets when user didn't search for packages
+  const rawStr = String(rawQuery || '');
+  if (!PKG_NOISE_RE.test(rawStr) && PKG_NOISE_RE.test(String(item.name || ''))) {
+    score -= 18;
+  }
+
+  return score;
 }
 
 export function matchesCompiledQuery(item, compiled) {

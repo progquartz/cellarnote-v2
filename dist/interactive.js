@@ -79,8 +79,9 @@
     const stockVal = document.getElementById('stock')?.value ?? 'in';
     if (budgetCountCache.has(stockVal)) return budgetCountCache.get(stockVal);
 
-    const catalogs = [window.CATALOG || [], window.LIQUOR_CATALOG || []];
+    const catalogs = [window.CATALOG || [], window.LIQUOR_CATALOG || [], window.DAILYSHOT_CATALOG || []];
     const prices = window.PRICES || {};
+    const offers = window.OFFERS || {};
     const stock = window.STOCK || {};
     const counts = { '': 0, '0-20000': 0, '20000-30000': 0, '30000-50000': 0, '50000-100000': 0, '100000-': 0 };
 
@@ -88,13 +89,17 @@
       const arr = catalogs[c];
       for (let i = 0; i < arr.length; i++) {
         const item = arr[i];
-        const st = stock[item.id]?.[0] || 'unknown';
+        if (item.source === 'jamsil') continue;
+        const itemOffers = offers[item.id];
+        const st = item.source === 'dailyshot'
+          ? 'in'
+          : (stock[item.id]?.[0] === 'in' || itemOffers?.some(o => o[3] === 'in') ? 'in' : (stock[item.id]?.[0] || 'unknown'));
         if (stockVal === 'in' && st !== 'in') continue;
         if (stockVal === 'out' && st !== 'out') continue;
         if (stockVal === 'unknown' && st !== 'unknown') continue;
 
         const pEntry = prices[item.id];
-        const price = Number((pEntry && pEntry[0] > 0 ? pEntry[0] : item.price) || 0);
+        const price = Number((itemOffers?.[0]?.[1] > 0 ? itemOffers[0][1] : (pEntry && pEntry[0] > 0 ? pEntry[0] : item.price)) || 0);
         counts['']++;
         if (price > 0 && price <= 20000) counts['0-20000']++;
         else if (price > 20000 && price <= 30000) counts['20000-30000']++;
@@ -175,43 +180,121 @@
       syncSearchState();
     }
 
-    // 3. Quick Budget Range Chips with Live Counts
-    const budgetBar = document.createElement('div');
-    budgetBar.className = 'sp-budget-bar';
-    budgetBar.setAttribute('aria-label', '예산 빠른 선택');
-
-    const BUDGET_OPTIONS = [
-      { value: '', label: '전체' },
-      { value: '0-20000', label: '~2만' },
-      { value: '20000-30000', label: '2~3만' },
-      { value: '30000-50000', label: '3~5만' },
-      { value: '50000-100000', label: '5~10만' },
-      { value: '100000-', label: '10만+' },
+    // 3. Target-Price Neighborhood Slider (±30%, min ±5,000 KRW)
+    const PRICE_STEPS = [
+      { target: 0,      label: '전체',   range: '',              desc: '' },
+      { target: 10000,  label: '1만',    range: '5000-15000',    desc: '0.5~1.5만' },
+      { target: 15000,  label: '1.5만',  range: '10000-20000',   desc: '1~2만' },
+      { target: 20000,  label: '2만',    range: '14000-26000',   desc: '1.4~2.6만' },
+      { target: 25000,  label: '2.5만',  range: '17500-32500',   desc: '1.7~3.2만' },
+      { target: 30000,  label: '3만',    range: '21000-39000',   desc: '2.1~3.9만' },
+      { target: 40000,  label: '4만',    range: '28000-52000',   desc: '2.8~5.2만' },
+      { target: 50000,  label: '5만',    range: '35000-65000',   desc: '3.5~6.5만' },
+      { target: 60000,  label: '6만',    range: '42000-78000',   desc: '4.2~7.8만' },
+      { target: 70000,  label: '7만',    range: '49000-91000',   desc: '4.9~9.1만' },
+      { target: 80000,  label: '8만',    range: '56000-104000',  desc: '5.6~10.4만' },
+      { target: 100000, label: '10만',   range: '70000-130000',  desc: '7~13만' },
+      { target: 120000, label: '12만',   range: '84000-156000',  desc: '8.4~15.6만' },
+      { target: 150000, label: '15만',   range: '105000-195000', desc: '10.5~19.5만' },
+      { target: 200000, label: '20만',   range: '140000-260000', desc: '14~26만' },
+      { target: 300000, label: '30만',   range: '210000-390000', desc: '21~39만' },
+      { target: 500000, label: '50만+',  range: '350000-',       desc: '35만+' },
     ];
 
-    const renderBudgetBar = () => {
-      const counts = computeBudgetCounts();
-      const cur = budgetSelect?.value || '';
-      budgetBar.innerHTML = `<span class="sp-budget-label">빠른 예산</span>`;
-      BUDGET_OPTIONS.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'sp-budget-chip' + (cur === opt.value ? ' is-active' : '');
-        btn.setAttribute('aria-pressed', cur === opt.value ? 'true' : 'false');
-        const cntText = Number(counts[opt.value] || 0).toLocaleString('ko-KR');
-        btn.innerHTML = `<span>${opt.label}</span><span class="sp-budget-cnt">${cntText}</span>`;
-        btn.addEventListener('click', () => {
-          if (!budgetSelect) return;
-          budgetSelect.value = opt.value;
-          dispatchInput(budgetSelect, 'change');
-          renderBudgetBar();
-        });
-        budgetBar.appendChild(btn);
-      });
+    const budgetBar = document.createElement('div');
+    budgetBar.className = 'sp-price-slider-bar';
+    budgetBar.setAttribute('aria-label', '오늘의 예산 선택');
+    budgetBar.innerHTML = `
+      <span class="sp-ps-title">오늘의 예산</span>
+      <button type="button" class="sp-ps-all is-active" aria-pressed="true">전체</button>
+      <div class="sp-ps-track-wrap">
+        <input type="range" class="sp-ps-range" min="0" max="${PRICE_STEPS.length - 1}" step="1" value="0" aria-label="오늘의 예산 선택">
+        <div class="sp-ps-ticks" aria-hidden="true">
+          <span>전체</span><span>2만</span><span>4만</span><span>7만</span><span>12만</span><span>50만+</span>
+        </div>
+      </div>
+      <div class="sp-ps-readout">
+        <strong class="sp-ps-val">편하게 둘러보기</strong>
+      </div>
+    `;
+
+    const psRange = budgetBar.querySelector('.sp-ps-range');
+    const psAllBtn = budgetBar.querySelector('.sp-ps-all');
+    const psValEl = budgetBar.querySelector('.sp-ps-val');
+    let sliderTimer = 0;
+
+    const setBudgetValue = (rangeVal, labelText) => {
+      if (!budgetSelect) return;
+      if (rangeVal && ![...budgetSelect.options].some(o => o.value === rangeVal)) {
+        const opt = document.createElement('option');
+        opt.value = rangeVal;
+        opt.textContent = labelText;
+        budgetSelect.appendChild(opt);
+      }
+      budgetSelect.value = rangeVal;
+      dispatchInput(budgetSelect);
     };
 
-    if (filtersEl && filtersEl.parentNode) {
-      filtersEl.parentNode.insertBefore(budgetBar, filtersEl.nextSibling);
+    const syncSliderVisual = idx => {
+      const i = Math.max(0, Math.min(PRICE_STEPS.length - 1, Number(idx) || 0));
+      const step = PRICE_STEPS[i];
+      const pct = (i / (PRICE_STEPS.length - 1)) * 100;
+      psRange.value = String(i);
+      psRange.style.setProperty('--pct', `${pct}%`);
+      const isAll = i === 0;
+      psAllBtn.classList.toggle('is-active', isAll);
+      psAllBtn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+      budgetBar.classList.toggle('is-active', !isAll);
+      if (isAll) {
+        psValEl.textContent = '편하게 둘러보기';
+      } else if (step.target >= 500000) {
+        psValEl.textContent = '50만 원대+';
+      } else {
+        psValEl.textContent = `${step.label} 원대`;
+      }
+    };
+
+    const renderBudgetBar = () => {
+      const cur = budgetSelect?.value || '';
+      const found = PRICE_STEPS.findIndex(s => s.range === cur);
+      syncSliderVisual(found >= 0 ? found : 0);
+    };
+
+    psRange.addEventListener('input', () => {
+      const idx = Number(psRange.value) || 0;
+      syncSliderVisual(idx);
+      if (sliderTimer) clearTimeout(sliderTimer);
+      sliderTimer = setTimeout(() => {
+        const step = PRICE_STEPS[idx];
+        const lbl = idx === 0 ? '' : (step.target >= 500000 ? '50만 원대+' : `${step.label} 원대`);
+        setBudgetValue(step.range, lbl);
+      }, 45);
+    });
+
+    psAllBtn.addEventListener('click', () => {
+      syncSliderVisual(0);
+      setBudgetValue('', '');
+    });
+
+    // Restructure .filters into clean 2-row responsive toolbar:
+    // Row 1: [Search Bar] + [Target Price Slider]
+    // Row 2: [Type] [Stock] [Sort] [Sale Only] [Flavor Detail Search]
+    if (filtersEl) {
+      const searchWrap = document.getElementById('searchWrap');
+      const rowPrimary = document.createElement('div');
+      rowPrimary.className = 'sp-filter-row-primary';
+      if (searchWrap) rowPrimary.appendChild(searchWrap);
+      rowPrimary.appendChild(budgetBar);
+
+      const rowSecondary = document.createElement('div');
+      rowSecondary.className = 'sp-filter-row-secondary';
+      [typeSelect, stockSelect, budgetSelect, sortSelect, saleBtn, document.getElementById('flavorFilterBtn')].forEach(el => {
+        if (el) rowSecondary.appendChild(el);
+      });
+
+      filtersEl.classList.add('sp-filters-2row');
+      filtersEl.appendChild(rowPrimary);
+      filtersEl.appendChild(rowSecondary);
       renderBudgetBar();
     }
 
@@ -220,8 +303,8 @@
     filterBar.className = 'sp-active-filters';
     filterBar.hidden = true;
     filterBar.setAttribute('aria-label', '적용된 필터');
-    if (budgetBar.parentNode) {
-      budgetBar.parentNode.insertBefore(filterBar, budgetBar.nextSibling);
+    if (filtersEl && filtersEl.parentNode) {
+      filtersEl.parentNode.insertBefore(filterBar, filtersEl.nextSibling);
     }
 
     const renderActiveFilters = () => {
@@ -253,7 +336,7 @@
       if (budgetSelect && budgetSelect.value) {
         const text = budgetSelect.options[budgetSelect.selectedIndex]?.text || budgetSelect.value;
         chips.push({
-          label: '예산',
+          label: '오늘의 예산',
           value: text,
           clear: () => { budgetSelect.value = ''; dispatchInput(budgetSelect); },
         });
@@ -269,7 +352,7 @@
       if (saleBtn && saleBtn.getAttribute('aria-pressed') === 'true') {
         chips.push({
           label: '할인',
-          value: '할인 중만',
+          value: '지금 할인 중',
           clear: () => saleBtn.click(),
         });
       }
@@ -420,8 +503,8 @@
     // 7. Click Handling: Aroma Tag Drill-down + Wish/Compare Spring + Card Index
     let activeCardIndex = -1;
     const pulseSidebarWish = () => {
-      const wishItem = [...document.querySelectorAll('#sidebar .sb-item')].find(el =>
-        (el.textContent || '').includes('찜한 술')
+      const wishItem = document.querySelector('#sidebar .sb-item[data-cat="wishlist"]') || [...document.querySelectorAll('#sidebar .sb-item')].find(el =>
+        (el.textContent || '').includes('마셔보고 싶은') || (el.textContent || '').includes('찜한 술')
       );
       if (!wishItem) return;
       wishItem.classList.remove('sp-pulse');

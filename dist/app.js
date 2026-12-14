@@ -36,7 +36,7 @@ import {
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261209b';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
+const data=[...(window.CATALOG||[]),...(window.LIQUOR_CATALOG||[]),...(window.DAILYSHOT_CATALOG||[])], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
 prepareSearchIndex(data);
 const show=x=>x==null||x===''||Array.isArray(x)&&!x.length?'미확인':typeof x==='object'?JSON.stringify(x):String(x);
 function parseTasteRaw(raw){
@@ -79,8 +79,26 @@ function applyLivePrice(w){
   }
  }
 }
+function applyOffers(w){
+ const offs=window.OFFERS?.[w.id];
+ if(!Array.isArray(offs)||!offs.length)return;
+ w.offers=offs;
+ w.offerCount=offs.length;
+ const best=offs[0];
+ if(best&&best[1]>0){
+  w.price=best[1];
+  if(best[2]>best[1]){
+   w.basePrice=best[2];
+   w.discountPct=Math.round((1-best[1]/best[2])*100);
+  }else{
+   delete w.basePrice;
+   delete w.discountPct;
+  }
+ }
+}
 for(const w of data){
  applyLivePrice(w);
+ applyOffers(w);
  if(w.itemTp==='LIQUOR'){
   const code=String(w.id).replace(/^liquor-/,'');
   const lr=window.LIQUOR_RATINGS?.[code];
@@ -134,7 +152,7 @@ async function loadNotesSafe(){
   return [];
  }
 }
-let notes=await loadNotesSafe(),category='all',tab='official',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
+let notes=await loadNotesSafe(),category='all',tab='all',saleOnly=false,page=0,maxPage=1,list=[],active,historyMap,preferences;
 window.__CELLAR_GET_NOTES__=()=>notes;
 const flavorFilters={
  wine:createEmptyFlavorFilter('wine'),
@@ -255,10 +273,16 @@ function closeSearchPopover(){
  const pop=$('#searchPopover');
  if(pop)pop.hidden=true;
 }
+function filterByChannel(arr,ch){
+ if(ch==='official')return arr.filter(w=>w.source==='official'||w.offers?.some(o=>o[5]==='bottlebunker'));
+ if(ch==='jamsil')return arr.filter(w=>w.source==='jamsil'||w.offers?.some(o=>o[5]==='jamsil'));
+ if(ch==='dailyshot')return arr.filter(w=>w.source==='dailyshot'||w.offers?.some(o=>o[5]==='dailyshot'));
+ return arr.filter(w=>w.source!=='jamsil');
+}
 function getCategoryPool(cat){
  if(cat==='journal')return data.filter(w=>historyMap.has(String(w.id)));
  if(cat==='wishlist')return data.filter(w=>wishlistSet.has(String(w.id)));
- if(cat==='all')return data.filter(w=>w.source==='official'||itemCategory(w)!=='wine');
+ if(cat==='all')return data.filter(w=>w.source!=='jamsil');
  return data.filter(w=>itemCategory(w)===cat);
 }
 function matchesBudget(price,val){
@@ -269,7 +293,7 @@ function matchesBudget(price,val){
  if(s.includes('-')){
   const [loS,hiS]=s.split('-');
   const lo=Number(loS)||0,hi=Number(hiS)||0;
-  if(lo>0&&p<=lo)return false;
+  if(lo>0&&p<lo)return false;
   if(hi>0&&p>hi)return false;
   return true;
  }
@@ -278,10 +302,9 @@ function matchesBudget(price,val){
 }
 function getBaseFilteredPool(){
  const query=$('#search').value.trim().toLowerCase(),budgetVal=$('#budget').value;
- const isPersonal=category==='journal'||category==='wishlist',isAll=category==='all';
+ const isPersonal=category==='journal'||category==='wishlist';
  const catAll=getCategoryPool(category);
- const hasMultipleSources=!isPersonal&&!isAll&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
- const base=isPersonal||isAll?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
+ const base=isPersonal?catAll:filterByChannel(catAll,tab);
  const inventory=$('#stock').value;
  const typeVal=$('#type').value;
  const compiledQuery=compileSearchQuery($('#search').value);
@@ -296,7 +319,7 @@ function renderActiveFlavorBar(filter){
  const cnt=countActiveCriteria(filter);
  const btn=$('#flavorFilterBtn');
  if(btn){
-  btn.textContent=cnt?'향·맛 필터 ('+cnt+')':'향·맛 세부 검색';
+  btn.textContent=cnt?'향 · 맛 ('+cnt+')':'향 · 맛으로 고르기';
   btn.classList.toggle('active',cnt>0);
  }
  if(!cnt){bar.hidden=true;bar.innerHTML='';return}
@@ -366,7 +389,8 @@ const LIQUOR_Z_CFG={
  whisky:[4.61,0.077,0.13],
  spirits:[4.82,0.023,0.12],
  sake:[4.68,0.042,0.14],
- etc:[4.65,0.035,0.15],
+ beer:[4.71,0.023,0.24],
+ etc:[4.65,0.035,0.18],
 };
 function liquorValueScore(w,ep){
  const cfg=LIQUOR_Z_CFG[w.category]||LIQUOR_Z_CFG.whisky;
@@ -400,24 +424,31 @@ function parseVolumeMl(w){
  }
  return null;
 }
+const MULTIPACK_RE=/(\d+)\s*(캔|병|개입|입|팩|박스)|박스|묶음/;
 function effectivePrice(w){
  const p=Number(w.price)||0;
  if(p<=0)return 0;
+ if(MULTIPACK_RE.test(String(w.name||'')))return p;
  const std=w.itemTp==='LIQUOR'?700:750;
  const vol=parseVolumeMl(w);
  if(vol&&vol!==std)return Math.round(p*std/vol);
  return p;
 }
+function priceAffordabilityPenalty(ep){
+ if(!(ep>30000))return 0;
+ return 7.5*Math.pow(Math.log(ep/30000),1.35);
+}
 function value(w){
  if(!(w.rating>0&&w.price>0))return null;
  const ep=effectivePrice(w);
- if(w.itemTp==='LIQUOR'){
-  return liquorValueScore(w,ep);
+ const pen=priceAffordabilityPenalty(ep);
+ if(w.itemTp==='LIQUOR'||w.ratingSource==='데일리샷'){
+  return Math.round(liquorValueScore(w,ep)-pen);
  }
  const exp=expected(ep);
  const effCount=Number(w.ratingCount)>0?Number(w.ratingCount):15;
  const adj=(effCount*Number(w.rating)+30*exp)/(effCount+30);
- return Math.round(100+25*(adj-exp)/expectedStd(ep));
+ return Math.round(100+25*(adj-exp)/expectedStd(ep)-pen);
 }
 function rec(w){
  const base=value(w)??85;
@@ -426,8 +457,16 @@ function rec(w){
 }
 function img(w){const u=String(w.img||'');return /^(https:\/\/|(?:\.\/)?(?:assets|images|thumbs)\/)/.test(u)?'<img loading="lazy" alt="" src="'+esc(u)+'">':'사진 미등록'}
 const stockLabels={in:'재고 있음',out:'품절',unknown:'재고 미확인'};
-function stock(w){return window.STOCK?.[w.id] ?? ['unknown',null]}
-function scope(w){return w.source==='official'?'전 지점 합산':'잠실점'}
+function stock(w){
+ if(w.source==='dailyshot')return ['in',null];
+ const base=window.STOCK?.[w.id] ?? ['unknown',null];
+ if(base[0]!=='in'&&w.offers?.some(o=>o[3]==='in'))return ['in',base[1]];
+ return base;
+}
+function scope(w){
+ if(w.source==='dailyshot')return w.pickupLabel||'데일리샷 픽업';
+ return w.source==='official'?'전 지점 합산':'잠실점';
+}
 function checkedTime(w){
  const date=stock(w)[1];
  return date?new Date(date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' (한국시간)':'미확인';
@@ -470,16 +509,16 @@ function renderSidebar(){
   '<div class="sb-group">'
    +'<div class="sb-title">MY CELLAR</div>'
    +'<button type="button" class="sb-item '+(category==='journal'?'active':'')+'" data-cat="journal">'
-    +'<span class="sb-name"><span>📝</span>평가한 술 리스트</span>'
+    +'<span class="sb-name"><span>📝</span>내가 마신 술</span>'
     +'<span class="sb-badge">'+historyMap.size+'</span>'
    +'</button>'
    +'<button type="button" class="sb-item '+(category==='wishlist'?'active':'')+'" data-cat="wishlist">'
-    +'<span class="sb-name"><span>❤️</span>찜한 술 리스트'+(wishSaleCnt?' <em class="sb-sale-dot">할인 '+wishSaleCnt+'</em>':'')+'</span>'
+    +'<span class="sb-name"><span>❤️</span>마셔보고 싶은 술'+(wishSaleCnt?' <em class="sb-sale-dot">할인 '+wishSaleCnt+'</em>':'')+'</span>'
     +'<span class="sb-badge">'+wishlistSet.size+'</span>'
    +'</button>'
   +'</div>'
   +'<div class="sb-group">'
-   +'<div class="sb-title">주종 카테고리</div>'
+   +'<div class="sb-title">종류별 둘러보기</div>'
    +CATEGORIES.map(c=>{
     const cnt=counts.get(c.id)||0;
     const badge=cnt?cnt.toLocaleString():'준비 중';
@@ -496,9 +535,8 @@ function render(){
  const isJournal=category==='journal',isWishlist=category==='wishlist',isPersonal=isJournal||isWishlist,isAll=category==='all';
  const catMeta=CATEGORIES.find(c=>c.id===category);
  const catAll=getCategoryPool(category);
- const hasMultipleSources=!isPersonal&&!isAll&&catAll.some(w=>w.source==='official')&&catAll.some(w=>w.source==='jamsil');
- $('#sourceTabs').hidden=!hasMultipleSources;
- const base=isPersonal||isAll?catAll:hasMultipleSources?catAll.filter(w=>w.source===tab):catAll;
+ $('#sourceTabs').hidden=isPersonal;
+ const base=isPersonal?catAll:filterByChannel(catAll,tab);
  const kinds=[...new Set(base.map(w=>w.kind).filter(Boolean))].sort();
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
@@ -529,7 +567,7 @@ function render(){
  const saleCount=preSaleList.filter(w=>w.discountPct>=1).length;
  const saleBtn=$('#saleOnly');
  if(saleBtn){
-  saleBtn.textContent=saleCount?'할인 중만 ('+saleCount+')':'할인 중만';
+  saleBtn.textContent=saleCount?'할인 중 ('+saleCount.toLocaleString()+')':'할인 중';
   saleBtn.classList.toggle('active',saleOnly);
   saleBtn.setAttribute('aria-pressed',String(saleOnly));
  }
@@ -556,10 +594,11 @@ function render(){
   return order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a);
  });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
- const desc=isJournal?'평가한 술 리스트':isWishlist?'찜한 술 리스트':isAll?'전체 주류 통합 카탈로그 (와인 · 위스키 · 리큐르 · 사케)':hasMultipleSources?(tab==='official'?'전 지점 공식 카탈로그 · 공식 표시가':'데일리샷 잠실점 등재 · 잠실점 재고'):(catMeta?catMeta.label+' 카탈로그':'');
+ const chDesc=tab==='all'?'보틀벙커 · 데일리샷 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':'데일리샷 픽업 · 택배';
+ const desc=isJournal?'내가 마신 술':isWishlist?'마셔보고 싶은 술':isAll?chDesc:((catMeta?catMeta.label+' · ':'')+chDesc);
  const ratedCount=list.filter(w=>w.rating>0).length;
  $('#count').textContent=(usedFuzzy?'💡 오타 보정 · ':'')+list.length.toLocaleString()+'종'+(ratedCount?' · 평점 확인 '+ratedCount.toLocaleString()+'종':'')+(desc?' · '+desc:'');
- const refDate=stockDates[hasMultipleSources?tab:'official'];
+ const refDate=stockDates[tab==='jamsil'?'jamsil':'official'];
  $('#summary').textContent=(refDate?'재고 조회 '+new Date(refDate).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 기준 · ':'')+'평가한 술 '+historyMap.size+'종 · 찜 '+wishlistSet.size+'종';
  const dashEl=$('#cellarDashboard');
  if(dashEl){
@@ -569,7 +608,7 @@ function render(){
   }else if(isWishlist&&catAll.length>0){
    const saleWish=catAll.filter(w=>w.discountPct>=1);
    if(saleWish.length){
-    dashEl.innerHTML='<div class="wish-sale-banner"><span>🔥 찜한 술 중 <strong>'+saleWish.length+'종</strong>이 지금 할인 중이에요!</span><button type="button" id="wishSaleToggle" class="'+(saleOnly?'active':'')+'">'+(saleOnly?'전체 찜 보기':'할인 중만 보기')+'</button></div>';
+    dashEl.innerHTML='<div class="wish-sale-banner"><span>✨ 담아둔 술 중 <strong>'+saleWish.length+'종</strong>이 지금 할인 중이에요!</span><button type="button" id="wishSaleToggle" class="'+(saleOnly?'active':'')+'">'+(saleOnly?'모두 보기':'할인 중인 술만 보기')+'</button></div>';
     dashEl.hidden=false;
    }else{
     dashEl.hidden=true;dashEl.innerHTML='';
@@ -606,9 +645,11 @@ function render(){
   const stCode=stock(w)[0];
   const stShort=stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인';
   const botMetaHtml='<span class="card-meta-row"><span class="stock-dot is-'+stCode+'"><i></i>'+stShort+'</span>'+(valScore!=null?'<span class="card-val-score">가성비 <b>'+valScore+'</b></span>':'')+'</span>';
+  const multiTag=w.offerCount>=2?'<span class="card-offer-cnt">'+w.offerCount+'곳 비교</span>':'';
+  const lowPrefix=w.offerCount>=2?'<span class="card-low-tag">최저</span> ':'';
   const priceHtml=w.discountPct>=1
-   ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><strong>'+money(w.price)+'</strong><del>'+money(w.basePrice)+'</del></span>'
-   :'<strong>'+money(w.price)+'</strong>';
+   ?'<span class="price-sale"><span class="dc-badge">-'+w.discountPct+'%</span><strong>'+lowPrefix+money(w.price)+'</strong><del>'+money(w.basePrice)+'</del>'+multiTag+'</span>'
+   :'<span class="price-single"><strong>'+lowPrefix+money(w.price)+'</strong>'+multiTag+'</span>';
   const mInfo=hasFlavorFilter?lastMatchMap.get(String(w.id)):null;
   const matchHtml=mInfo&&(mInfo.matchedAromas.length||mInfo.matchedAxes.length)
    ?'<span class="card-match-tags">'
@@ -787,7 +828,7 @@ function handleWishToggle(id){
  wishlistSet=getWishlistSet();
  render();
  if($('#detail').open&&active&&String(active.id)===String(id))detail(active);
- showToast(added?'❤️ 찜한 술 리스트에 담았습니다.':'찜 목록에서 제거했습니다.',{type:'info',duration:2000});
+ showToast(added?'❤️ 마셔보고 싶은 술에 담아두었어요.':'위시리스트에서 비워두었어요.',{type:'info',duration:2000});
  scheduleAutoDriveSync();
 }
 $('#grid').onclick=e=>{
@@ -1087,9 +1128,39 @@ function detail(w){
  const facts=isLiq
   ?{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'주종':w.kind,'국가':lp?.country||w.country,'증류소 · 양조장':lp?.dist,'알코올 도수':lp?.alc?lp.alc+'%':null,'용량':vol?vol+'ml':null,...(effPrice&&effPrice!==Number(w.price)?{'700ml 환산가':money(effPrice)}:{}),'데일리샷 평점':w.rating?Number(w.rating).toFixed(1)+' / 5 · '+Number(w.ratingCount||0).toLocaleString()+'건 (신뢰도 보정 '+adjustedLiquorRating(w.rating,w.ratingCount).toFixed(2)+')':'동일 상품 평점 미확인','매칭 상품명':w.ratingMatchedName||null,'가성비 지수':baseVal,'취향 추천 지수':recDisplay,...(lp?.sake?{'정미보합률':lp.ricePr!=null?lp.ricePr+'%':null,'일본주도 (SMV)':lp.smv!=null?(lp.smv>0?'+'+lp.smv:String(lp.smv)):null}:{}) }
   :{'보틀벙커 재고':scope(w)+' · '+stockLabels[stock(w)[0]],'재고 확인 시각':checkedTime(w),...saleFacts,'생산국':w.country,'생산지역':w.region,'생산자':w.producer,'품종 · 비율':grapeDisplay,'빈티지':w.vintage,'알코올 도수':w.alc?String(w.alc).replace(/%?$/,'%'):null,...(vol&&vol!==stdVol?{'용량':vol+'ml','750ml 환산가':money(effPrice)}:{}),'비비노':w.rating ? Number(w.rating).toFixed(1)+' / 5'+(w.ratingCount?' · '+Number(w.ratingCount).toLocaleString()+'건':''):'동일 상품 평점 미확인','평점 출처':w.ratingSource,'평점 기준':w.ratingScope,'평점 기준일':w.ratingDate,'조회 결과':w.vivinoStatus,'데일리샷평점':w.other>0?w.other+' / 5 ('+(w.otherCount||0)+'건)':null,'가성비 지수':baseVal,'취향 추천 지수':recDisplay};
+ const offerRows=(Array.isArray(w.offers)&&w.offers.length)
+  ?w.offers
+  :(w.price>0?[[w.source==='dailyshot'?(w.pickupLabel||'데일리샷 픽업'):w.source==='jamsil'?'보틀벙커 잠실':'보틀벙커',w.price,w.basePrice||w.price,stock(w)[0],w.url||'',w.source]]:[]);
+ const topOffers=offerRows.slice(0,3);
+ const maxOfferPrice=offerRows.reduce((m,o)=>Math.max(m,Number(o[1])||0),0);
+ const saveDiff=offerRows.length>=2&&maxOfferPrice>w.price?maxOfferPrice-w.price:0;
+ const priceCompareHtml=offerRows.length
+  ?'<div class="price-compare-box">'
+    +'<div class="pc-head">'
+      +'<span class="pc-kicker">'+(offerRows.length>=2?'어디서 살까요':'구매처 안내')+'</span>'
+      +(saveDiff>0?'<span class="pc-diff">-'+saveDiff.toLocaleString('ko-KR')+'원</span>':'')
+    +'</div>'
+    +'<ul class="pc-list">'
+      +topOffers.map((o,idx)=>{
+        const stCls=o[3]==='in'?'is-in':o[3]==='out'?'is-out':'';
+        const href=o[4]?esc(o[4]):'#';
+        return '<li class="pc-row'+(idx===0?' is-best':'')+'">'
+          +'<a href="'+href+'" target="_blank" rel="noopener" title="'+esc(o[0])+' · '+(o[3]==='in'?'재고 있음':o[3]==='out'?'품절':'미확인')+'">'
+            +'<span class="pc-rank">'+(idx+1)+'</span>'
+            +'<span class="pc-channel">'+esc(o[0])+'</span>'
+            +'<span class="pc-dot '+stCls+'" aria-hidden="true"></span>'
+            +'<strong class="pc-price">'+money(o[1])+'</strong>'
+            +'<span class="pc-go" aria-hidden="true">↗</span>'
+          +'</a>'
+        +'</li>';
+      }).join('')
+    +'</ul>'
+  +'</div>'
+  :'';
+ const lowLabel=offerRows.length>=2?'<span class="detail-low-tag">최저가</span> ':'';
  const detailPriceHtml=w.discountPct>=1
-  ?'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'
-  :'<strong>'+money(w.price)+'</strong>';
+  ?lowLabel+'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'
+  :lowLabel+'<strong>'+money(w.price)+'</strong>';
  const formulaHtml=isLiq
   ?'<details><summary>지표 계산 방식 (가성비 + 베이지안 취향 보정)</summary>데일리샷 평점은 리뷰 수 기반 베이지안 보정(기본선 4.55 · 신뢰 가중 30건) 후 700ml 환산가 기대 평점(3만 원 4.65 · 5만 원 4.82 · 17만 원 4.90)과 비교해 가성비 지수(기준 100)를 계산합니다. 취향 추천 지수는 가성비 지수에 내 시음 기록의 향·맛 프로필·종류·국가 선호도(최대 -20~+22점, 기록 수 N/(N+5) 신뢰도 감쇠 및 개인 평균 별점 보정 적용)를 더해 산출합니다.</details>'
   :'<details><summary>지표 계산 방식 (가성비 + 베이지안 취향 보정)</summary>750ml 환산가 기준 기대 평점(15,000원 3.5점 · 28,000원 4.0점 · 35,000원 4.3점) 대비 비비노 0.1점 차이를 가성비 지수 10점으로 환산합니다(기준 100). 취향 추천 지수는 가성비 지수에 내 시음 기록의 향·5축 맛·품종·국가 선호도 보정값(최대 -20~+22점 ≈ 비비노 0.1~0.2점 수준)을 더하며, 소표본 편향을 막기 위해 기록 수 신뢰도 감쇠 N/(N+5)와 개인 평균 별점 보정을 적용합니다.</details>';
@@ -1103,7 +1174,7 @@ function detail(w){
   '<div class="detail-hero">'
    +'<div class="mini">'+img(w)+'</div>'
    +'<div class="detail-title">'
-    +'<small>'+esc(isLiq?'보틀벙커 공식 · '+(w.kind||'주류'):w.source==='official'?'공식 카탈로그':'데일리샷 잠실점 등재')+'</small>'
+    +'<small>'+esc(w.source==='dailyshot'?(w.pickupLabel||'데일리샷')+' · '+(w.kind||'주류'):isLiq?'보틀벙커 공식 · '+(w.kind||'주류'):w.source==='official'?'공식 카탈로그':'데일리샷 잠실점 등재')+'</small>'
     +'<h2>'+esc(w.name)+'</h2>'
     +'<div class="detail-sub">'+detailEnHtml+'<span class="detail-price">'+detailPriceHtml+'</span></div>'
     +'<div class="detail-quick-actions">'
@@ -1111,12 +1182,13 @@ function detail(w){
      +'<button type="button" class="dq-btn'+(compared?' active-cmp':'')+'" id="detailCmpBtn">'+(compared?'✓ 비교 중 ('+compareIds.length+'/3)':'⚖️ 비교 담기')+'</button>'
      +matchBadgeHtml
     +'</div>'
-    +'<p class="detail-links"><a target="_blank" rel="noopener" href="'+esc(w.url)+'">'+(w.url.includes('/search?')?'보틀벙커에서 이름 검색':'보틀벙커 상품 보기')+' ↗</a> '+(w.ratingUrl?'<a target="_blank" rel="noopener" href="'+esc(w.ratingUrl)+'">'+(isLiq?'데일리샷 평점 출처':'평점 출처')+' ↗</a>':'')+'</p>'
+    +'<p class="detail-links"><a target="_blank" rel="noopener" href="'+esc(w.url)+'">'+(w.source==='dailyshot'?'데일리샷에서 픽업 확인':w.url.includes('/search?')?'보틀벙커에서 이름 검색':'보틀벙커 상품 보기')+' ↗</a> '+(w.ratingUrl?'<a target="_blank" rel="noopener" href="'+esc(w.ratingUrl)+'">'+(isLiq?'데일리샷 평점 출처':'평점 출처')+' ↗</a>':'')+'</p>'
    +'</div>'
+   +priceCompareHtml
   +'</div>'
   +'<section class="ts-journal-top">'
-   +'<div class="ts-journal-head"><h3>'+(sorted.length?'나의 시음 기록 · '+sorted.length+'회':'아직 시음하지 않음')+'</h3><button type="button" class="ts-open-btn" id="openComposer">+ 시음 노트 작성</button></div>'
-   +(sorted.length?'<div class="ts-saved-list" id="savedList">'+sorted.map(renderSavedNote).join('')+'</div>':'<p class="ts-empty-hint">버튼을 눌러 별점·향·맛을 클릭으로 간편하게 기록해 보세요.</p>')
+   +'<div class="ts-journal-head"><h3>'+(sorted.length?'내가 남긴 시음 기록 · '+sorted.length+'회':'아직 남긴 기록이 없어요')+'</h3><button type="button" class="ts-open-btn" id="openComposer">+ 시음 노트 쓰기</button></div>'
+   +(sorted.length?'<div class="ts-saved-list" id="savedList">'+sorted.map(renderSavedNote).join('')+'</div>':'<p class="ts-empty-hint">한 잔의 기억을 별점과 향·맛으로 가볍게 남겨보세요.</p>')
   +'</section>'
   +(isLiq?renderLiquorProfile(w):renderBunkerTaste(w))
   +renderExtractedFlavorBox(w,sorted)
@@ -1177,7 +1249,7 @@ function updateSyncHeaderBtn(stateText=''){
   btn.classList.remove('is-synced');
   btn.classList.add('is-expired');
  }else{
-  btn.textContent='기기 동기화 ↗';
+  btn.textContent='기록 동기화 ↗';
   btn.classList.remove('is-synced','is-expired');
  }
 }

@@ -165,12 +165,32 @@
       requestAnimationFrame(syncTabSlider);
     }
 
-    // 2. Expandable Search & '/' Shortcut
+    // 2. Expandable Search, '/' Shortcut & Clear (×) Button
+    let searchClearBtn = null;
     const syncSearchState = () => {
       if (!filtersEl || !searchInput) return;
-      filtersEl.classList.toggle('has-query', searchInput.value.trim().length > 0);
+      const hasQuery = searchInput.value.trim().length > 0;
+      filtersEl.classList.toggle('has-query', hasQuery);
+      if (searchClearBtn) searchClearBtn.hidden = !hasQuery;
     };
     if (searchInput) {
+      const searchWrap = document.getElementById('searchWrap');
+      if (searchWrap) {
+        searchClearBtn = document.createElement('button');
+        searchClearBtn.type = 'button';
+        searchClearBtn.className = 'sp-search-clear';
+        searchClearBtn.setAttribute('aria-label', '검색어 지우기');
+        searchClearBtn.title = '검색어 지우기 (Esc)';
+        searchClearBtn.textContent = '×';
+        searchClearBtn.hidden = true;
+        searchClearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          dispatchInput(searchInput);
+          syncSearchState();
+          searchInput.focus();
+        });
+        searchWrap.appendChild(searchClearBtn);
+      }
       searchInput.addEventListener('focus', () => filtersEl?.classList.add('is-searching'));
       searchInput.addEventListener('blur', () => {
         filtersEl?.classList.remove('is-searching');

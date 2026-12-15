@@ -14,6 +14,26 @@ from pathlib import Path
 import re
 import sqlite3
 from urllib.parse import parse_qs, urlsplit
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from flavor_palettes import (
+    ALL_PROFILES,
+    EXTRA_PROFILE_SYNONYMS,
+    PROFILE_SHORT,
+    ensure_sake_aromas,
+    ensure_whisky_aromas,
+    infer_beer,
+    infer_brandy,
+    infer_gin,
+    infer_korean,
+    infer_liqueur,
+    infer_rum,
+    infer_tequila,
+    infer_vodka,
+    infer_wine_fallback,
+    is_non_drink,
+    profile_for_item,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / 'data' / 'stock.sqlite'
@@ -33,9 +53,6 @@ CREATE TABLE IF NOT EXISTS item_flavor_index(
 )
 """
 
-PROFILE_SHORT = {'wine': 'w', 'whisky': 'k', 'spirits': 's', 'sake': 'j'}
-
-
 def now_utc():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
@@ -44,7 +61,7 @@ def load_canonical_palettes():
     """Read exact canonical aroma & taste-axis lists from dist/tasting-sheet.js."""
     js = TASTING_SHEET_PATH.read_text(encoding='utf-8')
     palettes = {}
-    for pid in ('wine', 'whisky', 'spirits', 'sake'):
+    for pid in ALL_PROFILES:
         m = re.search(rf"id: '{pid}',(.*?)quickPairing:", js, re.S)
         if not m:
             raise ValueError(f'Could not find profile {pid} in tasting-sheet.js')
@@ -246,8 +263,8 @@ SAKE_SYNONYMS = {
 SYNONYM_MAP = {
     'wine': WINE_SYNONYMS,
     'whisky': WHISKY_SYNONYMS,
-    'spirits': SPIRITS_SYNONYMS,
     'sake': SAKE_SYNONYMS,
+    **EXTRA_PROFILE_SYNONYMS,
 }
 
 # Precompile regexes for fast deterministic extraction
@@ -264,32 +281,28 @@ NEGATION_BY_AROMA = {
     '피트 스모크': re.compile(r'논\s*피트|피트.{0,10}(?:없|않|전혀)|\bunpeated\b', re.I),
 }
 
-WHISKY_NAME_HINTS = (
-    '위스키', 'whisky', 'whiskey', '조니워커', '발베니', '맥캘란', '글렌피딕', '글렌리벳',
-    '글렌알라키', '글렌드로낙', '글렌그란트', '잭다니엘', '잭 다니엘', '젠틀맨 잭', '짐빔',
-    '와일드터키', '와일드 터키', '메이커스', '제임슨', '산토리', '히비키', '야마자키', '하쿠슈',
-    '탈리스커', '라가불린', '아드벡', '라프로익', '시바스', '발렌타인', '로얄살루트', '몽키숄더',
-    '버팔로', '듀어스', '에반 윌리엄스', '우드포드', '노브크릭', '싱글몰트', '버번', '스카치',
-    '러셀', '불렛', '부쉬밀', '카발란', '페이머스', '올드파', '커티삭',
-)
-
-
-def profile_for_item(item):
-    cat = item.get('category') or 'wine'
-    if cat == 'whisky':
-        return 'whisky'
-    if cat == 'spirits':
-        return 'spirits'
-    if cat == 'sake':
-        return 'sake'
-    if cat == 'etc':
-        hay = f"{item.get('kind') or ''} {item.get('name') or ''} {item.get('en') or ''}".lower()
-        if any(k in hay for k in WHISKY_NAME_HINTS):
-            return 'whisky'
-        if any(k in hay for k in ('사케', '일본술', '백주', '고량주', 'sake', '준마이')):
-            return 'sake'
-        return 'spirits'
-    return 'wine'
+def infer_non_wine_profile(prof, aroma_pairs, canon, combined_text, name_text, kind_text, abv=None, lp=None):
+    if prof == 'whisky':
+        ar = ensure_whisky_aromas(aroma_pairs, canon, name_text)
+        return ar, infer_whisky_axes(ar, canon, combined_text, name_text)
+    if prof == 'sake':
+        ar = ensure_sake_aromas(aroma_pairs, canon, name_text, kind_text)
+        return ar, infer_sake_axes(ar, canon, combined_text, name_text, lp)
+    if prof == 'vodka':
+        return infer_vodka(aroma_pairs, canon, combined_text, name_text, abv)
+    if prof == 'gin':
+        return infer_gin(aroma_pairs, canon, combined_text, name_text, abv)
+    if prof == 'rum':
+        return infer_rum(aroma_pairs, canon, combined_text, name_text, abv)
+    if prof == 'tequila':
+        return infer_tequila(aroma_pairs, canon, combined_text, name_text, abv)
+    if prof == 'brandy':
+        return infer_brandy(aroma_pairs, canon, combined_text, name_text, abv)
+    if prof == 'beer':
+        return infer_beer(aroma_pairs, canon, combined_text, name_text, kind_text, abv)
+    if prof == 'korean':
+        return infer_korean(aroma_pairs, canon, combined_text, name_text, kind_text, abv)
+    return infer_liqueur(aroma_pairs, canon, combined_text, name_text, abv)
 
 
 def split_clauses(text):
@@ -721,11 +734,13 @@ def build():
         stamp = now_utc()
         db_rows = []
         js_items = {}
-        stats = {k: {'total': 0, 'with_aromas': 0, 'with_taste': 0, 'q3': 0, 'q2': 0, 'q1': 0} for k in ('wine', 'whisky', 'spirits', 'sake')}
+        stats = {k: {'total': 0, 'with_aromas': 0, 'with_taste': 0, 'q3': 0, 'q2': 0, 'q1': 0} for k in ALL_PROFILES}
 
-        # 1. Process wines (Bottle Bunker official + jamsil notes + Vivino community tastes)
+        # 1. Process wines (Bottle Bunker official + jamsil notes + Vivino community tastes + 100% style fallback)
         wine_aromas_canon = palettes['wine']['aromas']
         for w in wines:
+            if is_non_drink(w):
+                continue
             pid = str(w['id'])
             code = _extract_code(w)
             wp = wp_map.get(code) if code else None
@@ -746,16 +761,15 @@ def build():
             aroma_pairs = blend_wine_aromas(bb_aromas, viv_aromas)
 
             taste_vec = infer_wine_axes(wp, combined_text)
-            # Fill missing 4-axis taste from Vivino community structure when available
             if vt and (vt[4] or 0) >= 5:
-                v_vals = [vt[0], vt[1], vt[2], vt[3]]  # sweetness, acidity, tannin, intensity(body)
+                v_vals = [vt[0], vt[1], vt[2], vt[3]]
                 for ax_i in range(4):
                     if taste_vec[ax_i] == 0 and v_vals[ax_i] is not None:
                         taste_vec[ax_i] = clamp_1_5(v_vals[ax_i])
 
+            # Fill remaining axes & aromas so every wine has a complete 5-axis taste & aroma palette
+            aroma_pairs, taste_vec = infer_wine_fallback(w, aroma_pairs, taste_vec, wine_aromas_canon)
             has_taste = any(v > 0 for v in taste_vec)
-            if not aroma_pairs and not has_taste:
-                continue
 
             has_bb = bool(wp or cat_note)
             has_viv = bool(viv_aromas or (vt and (vt[4] or 0) >= 5))
@@ -775,8 +789,10 @@ def build():
             js_items[pid] = entry
             db_rows.append((pid, 'wine', json.dumps(aroma_pairs), json.dumps(taste_vec), quality, stamp))
 
-        # 2. Process liquors (whisky, spirits, sake, etc.)
+        # 2. Process Bottle Bunker liquors across all specialized profiles
         for lw in liquors:
+            if is_non_drink(lw):
+                continue
             pid = str(lw['id'])
             code = pid.removeprefix('liquor-')
             prof = profile_for_item(lw)
@@ -800,25 +816,19 @@ def build():
 
             name_text = f"{lw.get('name') or ''} {lw.get('en') or ''}".strip()
             kind_text = str(lw.get('kind') or '')
-            # Name-level signature cues (especially helpful for liqueurs/spirits/sakes without liquor_profile)
             if name_text:
-                sections.append(('name', name_text, 2 if prof == 'spirits' else 1))
+                sections.append(('name', name_text, 2 if prof in ('liqueur', 'gin', 'vodka', 'rum') else 1))
 
             combined_text = ' '.join(t for s, t, _ in sections if s != 'name')
             aroma_pairs = extract_aromas_from_sections(prof, sections, canon)
             abv = _parse_float(lp[5]) if lp else None
 
-            if prof == 'whisky':
-                taste_vec = infer_whisky_axes(aroma_pairs, canon, combined_text, name_text)
-            elif prof == 'spirits':
-                taste_vec = infer_spirits_axes(aroma_pairs, canon, combined_text, name_text, kind_text, abv)
+            if prof == 'wine':
+                aroma_pairs, taste_vec = infer_wine_fallback(lw, aroma_pairs, [0, 0, 0, 0, 0], canon)
             else:
-                taste_vec = infer_sake_axes(aroma_pairs, canon, combined_text, name_text, lp)
+                aroma_pairs, taste_vec = infer_non_wine_profile(prof, aroma_pairs, canon, combined_text, name_text, kind_text, abv, lp)
 
             has_taste = any(v > 0 for v in taste_vec)
-            if not aroma_pairs and not has_taste:
-                continue
-
             quality = 2 if has_official else 1
             stats[prof]['total'] += 1
             if aroma_pairs:
@@ -835,7 +845,7 @@ def build():
             js_items[pid] = entry
             db_rows.append((pid, prof, json.dumps(aroma_pairs), json.dumps(taste_vec), quality, stamp))
 
-        # 3. Process Dailyshot catalog items & backfill matched Bottle Bunker items with dailyshot_tastes
+        # 3. Process ALL Dailyshot catalog drinks (official tastes + 100% per-kind palette coverage)
         ds_cat_path = ROOT / 'dist' / 'dailyshot_catalog.js'
         ds_catalog = (
             json.loads(ds_cat_path.read_text(encoding='utf-8').split('=', 1)[1].strip().rstrip(';'))
@@ -851,7 +861,7 @@ def build():
         except sqlite3.OperationalError:
             pass
 
-        def build_ds_entry(prof, name_text, kind_text, dt):
+        def build_ds_entry(prof, item, name_text, kind_text, dt):
             canon = palettes[prof]['aromas']
             aroma, taste, finish, tjson, alc_txt = dt
             sections = []
@@ -885,46 +895,35 @@ def build():
                 except ValueError:
                     pass
                 taste_vec = infer_wine_axes(tuple(wp_fake), combined)
-            elif prof == 'whisky':
-                taste_vec = infer_whisky_axes(aroma_pairs, canon, combined, name_text)
-            elif prof == 'spirits':
-                taste_vec = infer_spirits_axes(aroma_pairs, canon, combined, name_text, kind_text, _parse_float(alc_txt))
-            else:
-                taste_vec = infer_sake_axes(aroma_pairs, canon, combined, name_text, None)
-            return aroma_pairs, taste_vec
+                return infer_wine_fallback(item, aroma_pairs, taste_vec, canon)
+            return infer_non_wine_profile(prof, aroma_pairs, canon, combined, name_text, kind_text, _parse_float(alc_txt), None)
 
         ds_indexed = 0
         ds_inferred = 0
         for dw in ds_catalog:
+            if is_non_drink(dw):
+                continue
             pid = str(dw['id'])
             top_id = int(pid.removeprefix('ds-')) if pid.startswith('ds-') and pid[3:].isdigit() else None
             dt = ds_taste_map.get(top_id) if top_id is not None else None
-            cat = dw.get('category') or ''
-            prof = 'wine' if cat == 'wine' else profile_for_item(dw)
+            prof = profile_for_item(dw)
             name_text = f"{dw.get('name') or ''} {dw.get('en') or ''}".strip()
             kind_text = str(dw.get('kind') or '')
 
             if dt:
-                aroma_pairs, taste_vec = build_ds_entry(prof, name_text, kind_text, dt)
+                aroma_pairs, taste_vec = build_ds_entry(prof, dw, name_text, kind_text, dt)
                 quality = 2
-            elif prof in ('whisky', 'spirits', 'sake') and cat in ('whisky', 'spirits', 'sake'):
-                # Parity with Bottle Bunker liquors: name/kind-based fallback inference (q=1)
-                canon = palettes[prof]['aromas']
-                sections = [('name', name_text, 2 if prof == 'spirits' else 1)] if name_text else []
-                aroma_pairs = extract_aromas_from_sections(prof, sections, canon) if sections else []
-                if prof == 'whisky':
-                    taste_vec = infer_whisky_axes(aroma_pairs, canon, '', name_text)
-                elif prof == 'spirits':
-                    taste_vec = infer_spirits_axes(aroma_pairs, canon, '', name_text, kind_text, None)
-                else:
-                    taste_vec = infer_sake_axes(aroma_pairs, canon, '', name_text, None)
-                quality = 1
             else:
-                continue
+                canon = palettes[prof]['aromas']
+                sections = [('name', name_text, 2 if prof in ('liqueur', 'gin', 'vodka', 'rum') else 1)] if name_text else []
+                aroma_pairs = extract_aromas_from_sections(prof, sections, canon) if sections else []
+                if prof == 'wine':
+                    aroma_pairs, taste_vec = infer_wine_fallback(dw, aroma_pairs, [0, 0, 0, 0, 0], canon)
+                else:
+                    aroma_pairs, taste_vec = infer_non_wine_profile(prof, aroma_pairs, canon, '', name_text, kind_text, _parse_float(dw.get('alc')), None)
+                quality = 1
 
             has_taste = any(v > 0 for v in taste_vec)
-            if not aroma_pairs and not has_taste:
-                continue
             stats[prof]['total'] += 1
             if aroma_pairs:
                 stats[prof]['with_aromas'] += 1
@@ -943,37 +942,35 @@ def build():
             else:
                 ds_inferred += 1
 
-        # Backfill matched Bottle Bunker products lacking flavor_index using Dailyshot tastes
+        # Upgrade matched Bottle Bunker q=1 items using Dailyshot official tastes (q=2)
         bb_by_id = {str(x['id']): x for x in (wines + liquors)}
         backfilled = 0
         try:
             for offer_id, canonical_id in db.execute("SELECT offer_id, canonical_id FROM product_offer_links"):
-                if canonical_id in js_items:
+                cur = js_items.get(canonical_id)
+                if cur and cur.get('q', 0) >= 2:
                     continue
                 if not str(offer_id).startswith('ds-'):
                     continue
                 tid = int(str(offer_id)[3:])
                 dt = ds_taste_map.get(tid)
                 bw = bb_by_id.get(canonical_id)
-                if not dt or not bw:
+                if not dt or not bw or is_non_drink(bw):
                     continue
-                prof = 'wine' if (bw.get('category') or 'wine') == 'wine' else profile_for_item(bw)
+                prof = profile_for_item(bw)
                 name_text = f"{bw.get('name') or ''} {bw.get('en') or ''}".strip()
-                aroma_pairs, taste_vec = build_ds_entry(prof, name_text, str(bw.get('kind') or ''), dt)
-                has_taste = any(v > 0 for v in taste_vec)
-                if not aroma_pairs and not has_taste:
-                    continue
+                aroma_pairs, taste_vec = build_ds_entry(prof, bw, name_text, str(bw.get('kind') or ''), dt)
                 entry = {'p': PROFILE_SHORT[prof], 'q': 2}
                 if aroma_pairs:
                     entry['a'] = aroma_pairs
-                if has_taste:
+                if any(v > 0 for v in taste_vec):
                     entry['t'] = taste_vec
                 js_items[canonical_id] = entry
                 db_rows.append((canonical_id, prof, json.dumps(aroma_pairs), json.dumps(taste_vec), 2, stamp))
                 backfilled += 1
         except sqlite3.OperationalError:
             pass
-        print(f'Dailyshot tastes integrated: +{ds_indexed} official Dailyshot, +{ds_inferred} inferred Dailyshot liquors, +{backfilled} Bottle Bunker backfilled')
+        print(f'Dailyshot tastes integrated: +{ds_indexed} official Dailyshot, +{ds_inferred} style-inferred Dailyshot, +{backfilled} Bottle Bunker upgraded')
 
         db.execute('DELETE FROM item_flavor_index')
         db.executemany('INSERT OR REPLACE INTO item_flavor_index VALUES(?,?,?,?,?,?)', db_rows)

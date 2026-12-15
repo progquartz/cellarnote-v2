@@ -200,25 +200,54 @@
       syncSearchState();
     }
 
-    // 3. Target-Price Neighborhood Slider (±30%, min ±5,000 KRW)
-    const PRICE_STEPS = [
-      { target: 0,      label: '전체',   range: '',              desc: '' },
-      { target: 10000,  label: '1만',    range: '5000-15000',    desc: '0.5~1.5만' },
-      { target: 15000,  label: '1.5만',  range: '10000-20000',   desc: '1~2만' },
-      { target: 20000,  label: '2만',    range: '14000-26000',   desc: '1.4~2.6만' },
-      { target: 25000,  label: '2.5만',  range: '17500-32500',   desc: '1.7~3.2만' },
-      { target: 30000,  label: '3만',    range: '21000-39000',   desc: '2.1~3.9만' },
-      { target: 40000,  label: '4만',    range: '28000-52000',   desc: '2.8~5.2만' },
-      { target: 50000,  label: '5만',    range: '35000-65000',   desc: '3.5~6.5만' },
-      { target: 60000,  label: '6만',    range: '42000-78000',   desc: '4.2~7.8만' },
-      { target: 70000,  label: '7만',    range: '49000-91000',   desc: '4.9~9.1만' },
-      { target: 80000,  label: '8만',    range: '56000-104000',  desc: '5.6~10.4만' },
-      { target: 100000, label: '10만',   range: '70000-130000',  desc: '7~13만' },
-      { target: 120000, label: '12만',   range: '84000-156000',  desc: '8.4~15.6만' },
-      { target: 150000, label: '15만',   range: '105000-195000', desc: '10.5~19.5만' },
-      { target: 200000, label: '20만',   range: '140000-260000', desc: '14~26만' },
-      { target: 300000, label: '30만',   range: '210000-390000', desc: '21~39만' },
-      { target: 500000, label: '50만+',  range: '350000-',       desc: '35만+' },
+    // 3. Spring-Animated Continuous Target-Price Slider (±30% neighborhood, preemptive & non-blocking)
+    const PRICE_MIN = 10000;
+    const PRICE_MAX = 500000;
+    const ALL_ZONE = 0.04;
+    const LOG_RATIO = Math.log(PRICE_MAX / PRICE_MIN);
+
+    const priceToPos = price => {
+      if (!price || price <= 0) return 0;
+      const clamped = Math.max(PRICE_MIN, Math.min(PRICE_MAX, price));
+      const u = Math.log(clamped / PRICE_MIN) / LOG_RATIO;
+      return ALL_ZONE + u * (1 - ALL_ZONE);
+    };
+
+    const posToPrice = pos => {
+      if (pos < ALL_ZONE * 0.75) return 0;
+      const u = Math.max(0, Math.min(1, (pos - ALL_ZONE) / (1 - ALL_ZONE)));
+      const raw = PRICE_MIN * Math.exp(u * LOG_RATIO);
+      if (raw >= 485000) return 500000;
+      if (raw < 30000) return Math.round(raw / 1000) * 1000;
+      if (raw < 100000) return Math.round(raw / 2000) * 2000;
+      if (raw < 200000) return Math.round(raw / 5000) * 5000;
+      return Math.round(raw / 10000) * 10000;
+    };
+
+    const formatPriceLabel = target => {
+      if (!target || target <= 0) return '편하게 둘러보기';
+      if (target >= 500000) return '50만 원대+';
+      const man = target / 10000;
+      const numStr = Number.isInteger(man) ? String(man) : man.toFixed(1).replace(/\.0$/, '');
+      return `${numStr}만 원대`;
+    };
+
+    const priceToRangeStr = target => {
+      if (!target || target <= 0) return '';
+      if (target >= 500000) return '350000-';
+      const delta = Math.max(5000, Math.round(target * 0.3));
+      const lo = Math.max(0, target - delta);
+      const hi = target + delta;
+      return `${lo}-${hi}`;
+    };
+
+    const TICKS = [
+      { price: 0, label: '전체' },
+      { price: 20000, label: '2만' },
+      { price: 40000, label: '4만' },
+      { price: 70000, label: '7만' },
+      { price: 120000, label: '12만' },
+      { price: 500000, label: '50만+' },
     ];
 
     const budgetBar = document.createElement('div');
@@ -228,9 +257,19 @@
       <span class="sp-ps-title">오늘의 예산</span>
       <button type="button" class="sp-ps-all is-active" aria-pressed="true">전체</button>
       <div class="sp-ps-track-wrap">
-        <input type="range" class="sp-ps-range" min="0" max="${PRICE_STEPS.length - 1}" step="1" value="0" aria-label="오늘의 예산 선택">
-        <div class="sp-ps-ticks" aria-hidden="true">
-          <span>전체</span><span>2만</span><span>4만</span><span>7만</span><span>12만</span><span>50만+</span>
+        <div class="sp-ps-custom-track" role="presentation">
+          <div class="sp-ps-rail">
+            <div class="sp-ps-fill"></div>
+            <div class="sp-ps-band"></div>
+          </div>
+          <div class="sp-ps-thumb">
+            <span class="sp-ps-thumb-core"></span>
+            <span class="sp-ps-bubble" aria-hidden="true">편하게 둘러보기</span>
+          </div>
+          <input type="range" class="sp-ps-range" min="0" max="1000" step="1" value="0" aria-label="오늘의 예산 선택">
+        </div>
+        <div class="sp-ps-ticks">
+          ${TICKS.map(t => `<button type="button" class="sp-ps-tick" data-tick-price="${t.price}" style="left:${(priceToPos(t.price) * 100).toFixed(2)}%">${t.label}</button>`).join('')}
         </div>
       </div>
       <div class="sp-ps-readout">
@@ -238,13 +277,27 @@
       </div>
     `;
 
+    const psTrack = budgetBar.querySelector('.sp-ps-custom-track');
+    const psFill = budgetBar.querySelector('.sp-ps-fill');
+    const psBand = budgetBar.querySelector('.sp-ps-band');
+    const psThumb = budgetBar.querySelector('.sp-ps-thumb');
+    const psBubble = budgetBar.querySelector('.sp-ps-bubble');
     const psRange = budgetBar.querySelector('.sp-ps-range');
     const psAllBtn = budgetBar.querySelector('.sp-ps-all');
     const psValEl = budgetBar.querySelector('.sp-ps-val');
-    let sliderTimer = 0;
+
+    let targetPos = 0;
+    let visualPos = 0;
+    let velocity = 0;
+    let springRaf = 0;
+    let commitTimer = 0;
+    let isDragging = false;
+    let lastCommittedRange = '';
 
     const setBudgetValue = (rangeVal, labelText) => {
       if (!budgetSelect) return;
+      if (rangeVal === lastCommittedRange && budgetSelect.value === rangeVal) return;
+      lastCommittedRange = rangeVal;
       if (rangeVal && ![...budgetSelect.options].some(o => o.value === rangeVal)) {
         const opt = document.createElement('option');
         opt.value = rangeVal;
@@ -255,46 +308,166 @@
       dispatchInput(budgetSelect);
     };
 
-    const syncSliderVisual = idx => {
-      const i = Math.max(0, Math.min(PRICE_STEPS.length - 1, Number(idx) || 0));
-      const step = PRICE_STEPS[i];
-      const pct = (i / (PRICE_STEPS.length - 1)) * 100;
-      psRange.value = String(i);
-      psRange.style.setProperty('--pct', `${pct}%`);
-      const isAll = i === 0;
+    const paintSliderAt = (pos, vel) => {
+      const clamped = Math.max(0, Math.min(1, pos));
+      const pct = clamped * 100;
+      psThumb.style.left = `${pct.toFixed(3)}%`;
+      psFill.style.width = `${pct.toFixed(3)}%`;
+
+      const price = posToPrice(clamped);
+      if (price > 0) {
+        const loPrice = price >= 500000 ? 350000 : Math.max(PRICE_MIN, price - Math.max(5000, price * 0.3));
+        const hiPrice = price >= 500000 ? PRICE_MAX : Math.min(PRICE_MAX, price + Math.max(5000, price * 0.3));
+        const loPct = priceToPos(loPrice) * 100;
+        const hiPct = priceToPos(hiPrice) * 100;
+        psBand.style.opacity = '1';
+        psBand.style.left = `${loPct.toFixed(2)}%`;
+        psBand.style.width = `${Math.max(4, hiPct - loPct).toFixed(2)}%`;
+      } else {
+        psBand.style.opacity = '0';
+        psBand.style.width = '0%';
+      }
+
+      const tilt = Math.max(-13, Math.min(13, vel * 240));
+      psBubble.style.setProperty('--tilt', `${tilt.toFixed(2)}deg`);
+    };
+
+    const stepSpring = () => {
+      const diff = targetPos - visualPos;
+      velocity = (velocity + diff * 0.24) * 0.70;
+      visualPos += velocity;
+
+      if (Math.abs(diff) < 0.0006 && Math.abs(velocity) < 0.0006) {
+        visualPos = targetPos;
+        velocity = 0;
+        paintSliderAt(visualPos, 0);
+        springRaf = 0;
+        return;
+      }
+      paintSliderAt(visualPos, velocity);
+      springRaf = requestAnimationFrame(stepSpring);
+    };
+
+    const kickSpring = () => {
+      if (!springRaf) springRaf = requestAnimationFrame(stepSpring);
+    };
+
+    const updateReadout = pos => {
+      const price = posToPrice(pos);
+      const isAll = price === 0;
+      const lbl = formatPriceLabel(price);
       psAllBtn.classList.toggle('is-active', isAll);
       psAllBtn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
       budgetBar.classList.toggle('is-active', !isAll);
-      if (isAll) {
-        psValEl.textContent = '편하게 둘러보기';
-      } else if (step.target >= 500000) {
-        psValEl.textContent = '50만 원대+';
+      psValEl.textContent = lbl;
+      psBubble.textContent = lbl;
+      psRange.value = String(Math.round(pos * 1000));
+    };
+
+    const scheduleBudgetCommit = (pos, immediate = false) => {
+      const price = posToPrice(pos);
+      const rangeVal = priceToRangeStr(price);
+      const lbl = price === 0 ? '' : formatPriceLabel(price);
+      if (commitTimer) clearTimeout(commitTimer);
+      if (immediate) {
+        setBudgetValue(rangeVal, lbl);
       } else {
-        psValEl.textContent = `${step.label} 원대`;
+        commitTimer = setTimeout(() => {
+          commitTimer = 0;
+          setBudgetValue(rangeVal, lbl);
+        }, 90);
       }
     };
 
-    const renderBudgetBar = () => {
-      const cur = budgetSelect?.value || '';
-      const found = PRICE_STEPS.findIndex(s => s.range === cur);
-      syncSliderVisual(found >= 0 ? found : 0);
+    const setTargetPos = (nextPos, { immediateCommit = false, snapMagnetic = false } = {}) => {
+      let clamped = Math.max(0, Math.min(1, nextPos));
+      if (snapMagnetic) {
+        for (const t of TICKS) {
+          const tp = priceToPos(t.price);
+          if (Math.abs(clamped - tp) < 0.022) {
+            clamped = tp;
+            break;
+          }
+        }
+      }
+      targetPos = clamped;
+      updateReadout(targetPos);
+      kickSpring();
+      scheduleBudgetCommit(targetPos, immediateCommit);
     };
 
+    const posFromClientX = clientX => {
+      const rect = psTrack.getBoundingClientRect();
+      if (!rect.width) return 0;
+      return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    };
+
+    psTrack.addEventListener('pointerdown', e => {
+      if (e.button && e.button !== 0) return;
+      isDragging = true;
+      budgetBar.classList.add('is-dragging');
+      psTrack.setPointerCapture?.(e.pointerId);
+      setTargetPos(posFromClientX(e.clientX), { immediateCommit: false });
+    });
+
+    psTrack.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      setTargetPos(posFromClientX(e.clientX), { immediateCommit: false });
+    });
+
+    const endDrag = e => {
+      if (!isDragging) return;
+      isDragging = false;
+      budgetBar.classList.remove('is-dragging');
+      if (e?.pointerId != null) psTrack.releasePointerCapture?.(e.pointerId);
+      setTargetPos(targetPos, { immediateCommit: true, snapMagnetic: true });
+    };
+
+    psTrack.addEventListener('pointerup', endDrag);
+    psTrack.addEventListener('pointercancel', endDrag);
+
+    // Keyboard accessibility via overlaid range input
     psRange.addEventListener('input', () => {
-      const idx = Number(psRange.value) || 0;
-      syncSliderVisual(idx);
-      if (sliderTimer) clearTimeout(sliderTimer);
-      sliderTimer = setTimeout(() => {
-        const step = PRICE_STEPS[idx];
-        const lbl = idx === 0 ? '' : (step.target >= 500000 ? '50만 원대+' : `${step.label} 원대`);
-        setBudgetValue(step.range, lbl);
-      }, 45);
+      if (isDragging) return;
+      setTargetPos((Number(psRange.value) || 0) / 1000, { immediateCommit: false });
+    });
+
+    budgetBar.querySelectorAll('.sp-ps-tick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const price = Number(btn.dataset.tickPrice) || 0;
+        setTargetPos(priceToPos(price), { immediateCommit: true });
+      });
     });
 
     psAllBtn.addEventListener('click', () => {
-      syncSliderVisual(0);
-      setBudgetValue('', '');
+      setTargetPos(0, { immediateCommit: true });
     });
+
+    const renderBudgetBar = () => {
+      const cur = budgetSelect?.value || '';
+      if (!cur) {
+        if (targetPos !== 0 && !isDragging) {
+          targetPos = 0;
+          updateReadout(0);
+          kickSpring();
+        }
+        return;
+      }
+      if (cur === lastCommittedRange) return;
+      // External budget change (e.g. active filter pill removal or preset)
+      if (cur.endsWith('-')) {
+        targetPos = 1;
+      } else {
+        const [a, b] = cur.split('-').map(Number);
+        const mid = Number.isFinite(a) && Number.isFinite(b) ? (a + b) / 2 : Number(cur) || 0;
+        targetPos = priceToPos(mid);
+      }
+      lastCommittedRange = cur;
+      updateReadout(targetPos);
+      kickSpring();
+    };
+
+    paintSliderAt(0, 0);
 
     // Restructure .filters into clean 2-row responsive toolbar:
     // Row 1: [Search Bar] + [Target Price Slider]

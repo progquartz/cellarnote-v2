@@ -495,6 +495,616 @@ export const SHEET_PROFILES = {
     quickPairing: ['사시미', '스시', '야키토리', '튀김', '나베', '치즈', '중식'],
     quickNotes: ['깔끔한 키레', '화려한 긴죠향', '쌀의 감칠맛', '차갑게 마시면 최고', '데워 마셔도 좋음', '회와 찰떡', '부드러운 목넘김', '재구매 의사 있음'],
   },
+
+  vodka: {
+    id: 'vodka',
+    ribbon: 'SIP BACK AND RELAX · VODKA TASTING NOTE',
+    colors: [
+      { hex: '#f8fafc', name: '크리스탈 투명' },
+      { hex: '#eef4f8', name: '글레이셔 실버' },
+      { hex: '#f4f1df', name: '페일 스트로' },
+      { hex: '#f7d6dc', name: '로즈 틴트' },
+      { hex: '#f6e7a8', name: '시트러스 골드' },
+    ],
+    typeLabel: 'BASE',
+    types: [
+      { value: 'WHEAT', label: '밀(휘트)' },
+      { value: 'RYE', label: '호밀(라이)' },
+      { value: 'POTATO', label: '감자' },
+      { value: 'CORN', label: '옥수수' },
+      { value: 'GRAPE', label: '포도' },
+      { value: 'FLAVORED', label: '플레이버드' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '칠드 샷', label: '칠드 샷' },
+      { value: '온더락', label: '온더락' },
+      { value: '소다·토닉', label: '소다·토닉' },
+      { value: '칵테일', label: '칵테일' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'BASE', placeholder: '원료 (밀, 호밀, 감자, 포도 등)' },
+      region: { label: 'ORIGIN', placeholder: '생산지 · 브랜드' },
+      vintage: { label: 'DISTILL', placeholder: '증류/여과 횟수 (예: 5회 증류)' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['밀 보드카', '호밀 보드카', '감자 보드카', '포도 보드카', '차콜 필터', '플레이버드'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'pure', label: '순수·미네랄' },
+      { id: 'grain', label: '곡물·크림' },
+      { id: 'fruit', label: '시트러스·과일' },
+      { id: 'spice', label: '허브·스파이스' },
+    ],
+    aromas: [
+      { name: '미네랄·청량', cat: 'pure', svg: SVG_ICONS.mineral },
+      { name: '레몬', cat: 'fruit', emoji: '🍋' },
+      { name: '라임', cat: 'fruit', svg: SVG_ICONS.lime },
+      { name: '자몽', cat: 'fruit', svg: SVG_ICONS.grapefruit },
+      { name: '오렌지', cat: 'fruit', emoji: '🍊' },
+      { name: '사과·배', cat: 'fruit', emoji: '🍏' },
+      { name: '복숭아', cat: 'fruit', emoji: '🍑' },
+      { name: '베리·라즈베리', cat: 'fruit', svg: SVG_ICONS.raspberry },
+      { name: '밀·곡물', cat: 'grain', svg: SVG_ICONS.malt },
+      { name: '호밀·빵', cat: 'grain', emoji: '🥖' },
+      { name: '감자·크리미', cat: 'grain', emoji: '🥛' },
+      { name: '바닐라', cat: 'grain', svg: SVG_ICONS.vanilla },
+      { name: '꿀·아몬드', cat: 'grain', svg: SVG_ICONS.almond },
+      { name: '민트·허브', cat: 'spice', emoji: '🍃' },
+      { name: '후추', cat: 'spice', svg: SVG_ICONS.spice },
+      { name: '흰 꽃', cat: 'pure', svg: SVG_ICONS.whiteFlower },
+    ],
+    tasteRows: [
+      { key: '깔끔함', low: '개성적', high: '크리스탈', desc: '잡미 없이 맑고 투명하게 떨어지는 순수성(Purity)의 정도입니다.' },
+      { key: '부드러움', low: '날카로움', high: '실키·크리미', desc: '입안에서 감도는 매끄럽고 부드러운 질감과 목넘김의 편안함입니다.' },
+      { key: '곡물·감자', low: '중립적', high: '고소·풍부', desc: '밀·호밀·감자·포도 등 베이스 원료 특유의 구수하고 은은한 풍미입니다.' },
+      { key: '단맛', low: '드라이', high: '달콤·가향', desc: '원료 자체의 은은한 단맛 또는 플레이버드 보드카의 과실·바닐라 단맛입니다.' },
+      { key: '알코올감', low: '순함', high: '짜릿함', desc: '도수에서 오는 화끈한 타격감과 혀끝의 드라이한 자극감입니다.' },
+      { key: '여운', low: '깔끔·짧음', high: '긴 여운', desc: '삼킨 뒤 입안에 남는 청량감·곡물감·가향의 지속 길이입니다.' },
+    ],
+    radarOrder: ['깔끔함', '부드러움', '곡물·감자', '여운', '알코올감', '단맛'],
+    shapeLabel: '육각형',
+    quickPairing: ['캐비어·연어', '굴·해산물', '토닉워터', '진저비어', '올리브', '과일'],
+    quickNotes: ['잡미 없이 깔끔함', '냉동실 보관 추천', '크리미한 목넘김', '모스코뮬에 찰떡', '마티니 베이스 추천', '가성비 좋음'],
+  },
+
+  gin: {
+    id: 'gin',
+    ribbon: 'SIP BACK AND RELAX · GIN TASTING NOTE',
+    colors: [
+      { hex: '#f7fafc', name: '크리스탈 투명' },
+      { hex: '#eef7f2', name: '보태니컬 미스트' },
+      { hex: '#f4f0cf', name: '배럴 에이지드' },
+      { hex: '#f2b8c6', name: '핑크 진' },
+      { hex: '#a4243b', name: '슬로 진 루비' },
+      { hex: '#7c6bc4', name: '버터플라이 바이올렛' },
+    ],
+    typeLabel: 'STYLE',
+    types: [
+      { value: 'LONDON DRY', label: '런던 드라이' },
+      { value: 'CONTEMPORARY', label: '컨템포러리' },
+      { value: 'JAPANESE', label: '재패니즈 진' },
+      { value: 'OLD TOM', label: '올드 톰' },
+      { value: 'SLOE', label: '슬로·핑크 진' },
+      { value: 'AGED', label: '배럴 에이지드' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '진토닉', label: '진토닉' },
+      { value: '마티니', label: '마티니' },
+      { value: '네그로니', label: '네그로니' },
+      { value: '니트·온더락', label: '니트·온더락' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'BOTANICALS', placeholder: '주요 보태니컬 (주니퍼, 오이, 유자 등)' },
+      region: { label: 'ORIGIN', placeholder: '증류소 · 국가' },
+      vintage: { label: 'STYLE', placeholder: '런던 드라이 / 크래프트 등' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['주니퍼 클래식', '시트러스 중심', '플로럴·장미', '오이·허브', '유자·녹차', '네이비 스트렝스'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'juniper', label: '주니퍼·허브' },
+      { id: 'citrus', label: '시트러스' },
+      { id: 'floral', label: '꽃·차' },
+      { id: 'spice', label: '스파이스·뿌리' },
+    ],
+    aromas: [
+      { name: '주니퍼', cat: 'juniper', svg: SVG_ICONS.juniper },
+      { name: '솔잎·유칼립투스', cat: 'juniper', emoji: '🌲' },
+      { name: '오이', cat: 'juniper', emoji: '🥒' },
+      { name: '로즈마리', cat: 'juniper', emoji: '🌿' },
+      { name: '민트', cat: 'juniper', emoji: '🍃' },
+      { name: '바질·타임', cat: 'juniper', emoji: '🌱' },
+      { name: '고수(코리앤더)', cat: 'juniper', svg: SVG_ICONS.grass },
+      { name: '레몬', cat: 'citrus', emoji: '🍋' },
+      { name: '라임', cat: 'citrus', svg: SVG_ICONS.lime },
+      { name: '자몽', cat: 'citrus', svg: SVG_ICONS.grapefruit },
+      { name: '오렌지', cat: 'citrus', emoji: '🍊' },
+      { name: '유자', cat: 'citrus', svg: SVG_ICONS.yuzu },
+      { name: '장미', cat: 'floral', emoji: '🌹' },
+      { name: '엘더플라워', cat: 'floral', svg: SVG_ICONS.whiteFlower },
+      { name: '라벤더', cat: 'floral', emoji: '🪻' },
+      { name: '녹차·산초', cat: 'floral', emoji: '🍵' },
+      { name: '카다멈·정향', cat: 'spice', svg: SVG_ICONS.spice },
+      { name: '후추', cat: 'spice', emoji: '🌶️' },
+      { name: '생강', cat: 'spice', emoji: '🫚' },
+      { name: '안젤리카·뿌리', cat: 'spice', svg: SVG_ICONS.earth },
+    ],
+    tasteRows: [
+      { key: '주니퍼', low: '은은', high: '진함', desc: '진의 정체성인 주니퍼베리 특유의 상쾌한 솔잎·수지 풍미 강도입니다.' },
+      { key: '시트러스', low: '은은', high: '상큼', desc: '레몬·라임·자몽·오렌지 껍질·유자에서 오는 밝고 청량한 감귤감입니다.' },
+      { key: '플로럴', low: '절제됨', high: '화사함', desc: '장미·엘더플라워·라벤더·벚꽃 등 향긋한 꽃내음의 비중입니다.' },
+      { key: '허브·스파이스', low: '깔끔', high: '복합적', desc: '코리앤더·카다멈·로즈마리·후추·산초 등 보태니컬 허브·향신료의 깊이입니다.' },
+      { key: '드라이', low: '부드러움·달콤', high: '크리스피 드라이', desc: '단맛 없이 칼칼하고 드라이하게 떨어지는 정도입니다(슬로·올드톰은 낮음).' },
+      { key: '여운', low: '짧음', high: '긴 여운', desc: '목넘김 뒤 코끝에 남는 보태니컬 아로마의 지속 시간입니다.' },
+    ],
+    radarOrder: ['주니퍼', '시트러스', '플로럴', '여운', '드라이', '허브·스파이스'],
+    shapeLabel: '육각형',
+    quickPairing: ['토닉워터', '라임·오이 가니쉬', '올리브', '해산물', '타파스', '치즈'],
+    quickNotes: ['진토닉에 찰떡', '주니퍼향 클래식', '시트러스가 화사함', '플로럴한 크래프트 진', '마티니 베이스 추천', '가성비 좋음'],
+  },
+
+  rum: {
+    id: 'rum',
+    ribbon: 'SIP BACK AND RELAX · RUM TASTING NOTE',
+    colors: [
+      { hex: '#f7fafc', name: '화이트·실버' },
+      { hex: '#f2e4a8', name: '페일 골드' },
+      { hex: '#e2b24e', name: '골드 럼' },
+      { hex: '#c97828', name: '앰버·스파이스드' },
+      { hex: '#8f4118', name: '다크 마호가니' },
+      { hex: '#3d1c0c', name: '블랙 스트랩' },
+    ],
+    typeLabel: 'STYLE',
+    types: [
+      { value: 'WHITE', label: '화이트(실버)' },
+      { value: 'GOLD', label: '골드(앰버)' },
+      { value: 'DARK', label: '다크·숙성' },
+      { value: 'SPICED', label: '스파이스드' },
+      { value: 'AGRICOLE', label: '아그리콜' },
+      { value: 'OVERPROOF', label: '오버프루프' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '니트', label: '니트' },
+      { value: '온더락', label: '온더락' },
+      { value: '럼콕·하이볼', label: '럼콕·하이볼' },
+      { value: '모히토·칵테일', label: '모히토·칵테일' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'RAW', placeholder: '원료 (당밀, 사탕수수즙 등)' },
+      region: { label: 'ORIGIN', placeholder: '생산지 (자메이카, 바베이도스 등)' },
+      vintage: { label: 'AGE', placeholder: '숙성 연수 (솔레라, 12년, XO 등)' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['당밀 베이스', '사탕수수(아그리콜)', '솔레라 숙성', '스파이스드', '자메이카 펑크', '오버프루프'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'sweet', label: '당밀·바닐라' },
+      { id: 'tropical', label: '열대과일' },
+      { id: 'spice', label: '스파이스' },
+      { id: 'oak', label: '오크·로스트' },
+    ],
+    aromas: [
+      { name: '사탕수수·당밀', cat: 'sweet', svg: SVG_ICONS.sugarcane },
+      { name: '바닐라', cat: 'sweet', svg: SVG_ICONS.vanilla },
+      { name: '카라멜·토피', cat: 'sweet', svg: SVG_ICONS.caramel },
+      { name: '꿀', cat: 'sweet', emoji: '🍯' },
+      { name: '흑설탕', cat: 'sweet', emoji: '🤎' },
+      { name: '코코넛', cat: 'tropical', emoji: '🥥' },
+      { name: '바나나', cat: 'tropical', emoji: '🍌' },
+      { name: '파인애플', cat: 'tropical', emoji: '🍍' },
+      { name: '망고', cat: 'tropical', emoji: '🥭' },
+      { name: '라임·시트러스', cat: 'tropical', svg: SVG_ICONS.lime },
+      { name: '건포도·건과일', cat: 'tropical', svg: SVG_ICONS.jam },
+      { name: '시나몬', cat: 'spice', svg: SVG_ICONS.cinnamon },
+      { name: '정향·육두구', cat: 'spice', svg: SVG_ICONS.spice },
+      { name: '생강', cat: 'spice', emoji: '🫚' },
+      { name: '오크·나무', cat: 'oak', svg: SVG_ICONS.oak },
+      { name: '초콜릿·카카오', cat: 'oak', emoji: '🍫' },
+      { name: '커피', cat: 'oak', emoji: '☕' },
+      { name: '스모크·구운향', cat: 'oak', svg: SVG_ICONS.smoke },
+    ],
+    tasteRows: [
+      { key: '단맛', low: '드라이', high: '스위트', desc: '사탕수수·당밀·흑설탕·가당(도사주)에서 오는 달콤한 풍미의 강도입니다.' },
+      { key: '열대과일', low: '은은', high: '풍부', desc: '바나나·파인애플·코코넛·망고처럼 이국적이고 트로피컬한 과실감(에스테르)입니다.' },
+      { key: '바닐라·카라멜', low: '절제됨', high: '진함', desc: '버번 캐스크 숙성과 당밀에서 우러나는 달콤·고소한 바닐라·토피 뉘앙스입니다.' },
+      { key: '스파이스', low: '부드러움', high: '알싸함', desc: '시나몬·정향·육두구·후추처럼 따뜻하고 향긋한 스파이스 감각입니다.' },
+      { key: '오크·숙성', low: '언에이지드', high: '딥 숙성', desc: '화이트 럼은 낮고, 장기 숙성 다크·솔레라 럼일수록 깊은 오크·초콜릿감을 보입니다.' },
+      { key: '바디', low: '라이트', high: '풀·진득', desc: '입안의 점도와 무게감. 모히토용 화이트 럼은 가볍고 시핑 럼은 묵직합니다.' },
+    ],
+    radarOrder: ['단맛', '열대과일', '바닐라·카라멜', '바디', '오크·숙성', '스파이스'],
+    shapeLabel: '육각형',
+    quickPairing: ['다크초콜릿', '열대과일', '바비큐', '티라미수', '콜라·라임', '시가'],
+    quickNotes: ['니트로 마시기 좋음', '달콤한 당밀 풍미', '모히토·다이키리 추천', '럼콕에 찰떡', '열대과일 에스테르 폭발', '가성비 좋음'],
+  },
+
+  tequila: {
+    id: 'tequila',
+    ribbon: 'SIP BACK AND RELAX · TEQUILA & MEZCAL NOTE',
+    colors: [
+      { hex: '#f8fafc', name: '블랑코 투명' },
+      { hex: '#f4eed2', name: '페일 스트로' },
+      { hex: '#e8c468', name: '레포사도 골드' },
+      { hex: '#cc8932', name: '아녜호 앰버' },
+      { hex: '#8c4a1c', name: '엑스트라 아녜호' },
+    ],
+    typeLabel: 'STYLE',
+    types: [
+      { value: 'BLANCO', label: '블랑코(실버)' },
+      { value: 'REPOSADO', label: '레포사도' },
+      { value: 'ANEJO', label: '아녜호' },
+      { value: 'EXTRA ANEJO', label: '엑스트라 아녜호' },
+      { value: 'CRISTALINO', label: '크리스탈리노' },
+      { value: 'MEZCAL', label: '메즈칼' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '니트 시핑', label: '니트 시핑' },
+      { value: '온더락', label: '온더락' },
+      { value: '팔로마·소다', label: '팔로마·소다' },
+      { value: '마가리타', label: '마가리타' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'AGAVE', placeholder: '아가베 품종 (블루 웨버, 에스파딘 등)' },
+      region: { label: 'ORIGIN', placeholder: '산지 (할리스코, 오악사카 등)' },
+      vintage: { label: 'NOM / AGE', placeholder: 'NOM 번호 또는 숙성 등급' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['100% 블루 아가베', '에스파딘(메즈칼)', '하이랜드(로스알토스)', '로우랜드(밸리)', '타오나 분쇄', '크리스탈리노'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'agave', label: '아가베·허브' },
+      { id: 'citrus', label: '시트러스·과일' },
+      { id: 'smoke', label: '스모크·스파이스' },
+      { id: 'oak', label: '오크·달콤' },
+    ],
+    aromas: [
+      { name: '구운 아가베', cat: 'agave', svg: SVG_ICONS.agave },
+      { name: '허브·민트', cat: 'agave', emoji: '🌿' },
+      { name: '미네랄·소금', cat: 'agave', emoji: '🧂' },
+      { name: '흙·어시', cat: 'agave', svg: SVG_ICONS.earth },
+      { name: '라임', cat: 'citrus', svg: SVG_ICONS.lime },
+      { name: '자몽', cat: 'citrus', svg: SVG_ICONS.grapefruit },
+      { name: '오렌지', cat: 'citrus', emoji: '🍊' },
+      { name: '파인애플·열대', cat: 'citrus', emoji: '🍍' },
+      { name: '스모크·화덕', cat: 'smoke', svg: SVG_ICONS.smoke },
+      { name: '후추·칠리', cat: 'smoke', emoji: '🌶️' },
+      { name: '시나몬·스파이스', cat: 'smoke', svg: SVG_ICONS.cinnamon },
+      { name: '바닐라', cat: 'oak', svg: SVG_ICONS.vanilla },
+      { name: '카라멜', cat: 'oak', svg: SVG_ICONS.caramel },
+      { name: '꿀', cat: 'oak', emoji: '🍯' },
+      { name: '오크·나무', cat: 'oak', svg: SVG_ICONS.oak },
+      { name: '초콜릿·커피', cat: 'oak', emoji: '🍫' },
+    ],
+    tasteRows: [
+      { key: '아가베', low: '은은', high: '진한 아가베', desc: '구운 용설란(아가베) 특유의 달큰하고 식물성인 핵심 풍미 강도입니다.' },
+      { key: '시트러스', low: '은은', high: '상큼', desc: '라임·자몽·오렌지처럼 산뜻하고 청량하게 퍼지는 시트러스 노트입니다.' },
+      { key: '스모크', low: '논스모크', high: '진한 화덕향', desc: '메즈칼의 땅속 화덕 로스팅이나 차르 오크에서 오는 훈연·스모키함입니다.' },
+      { key: '스파이시', low: '부드러움', high: '알싸함', desc: '백후추·흑후추·할라피뇨처럼 혀끝을 톡 쏘는 짜릿한 스파이스감입니다.' },
+      { key: '오크·바닐라', low: '언에이지드', high: '딥 숙성', desc: '블랑코는 낮고, 레포사도·아녜호로 갈수록 짙어지는 오크·바닐라·카라멜감입니다.' },
+      { key: '여운', low: '깔끔·짧음', high: '긴 여운', desc: '목넘김 뒤 남는 아가베·미네랄·스모크 여운의 길이입니다.' },
+    ],
+    radarOrder: ['아가베', '시트러스', '스파이시', '여운', '오크·바닐라', '스모크'],
+    shapeLabel: '육각형',
+    quickPairing: ['타코·과카몰리', '세비체', '라임·소금', '자몽소다(팔로마)', '다크초콜릿', '그릴 고기'],
+    quickNotes: ['100% 아가베 깔끔함', '니트 시핑 추천', '팔로마에 찰떡', '스모키한 메즈칼 매력', '바닐라·오크 부드러움', '가성비 좋음'],
+  },
+
+  brandy: {
+    id: 'brandy',
+    ribbon: 'SIP BACK AND RELAX · BRANDY & COGNAC NOTE',
+    colors: [
+      { hex: '#eedb93', name: '페일 골드' },
+      { hex: '#dfa83e', name: '허니 골드' },
+      { hex: '#c97824', name: '앰버' },
+      { hex: '#a84c20', name: '코퍼 앰버' },
+      { hex: '#732814', name: '올드 마호가니' },
+    ],
+    typeLabel: 'TYPE',
+    types: [
+      { value: 'COGNAC', label: '꼬냑' },
+      { value: 'ARMAGNAC', label: '아르마냑' },
+      { value: 'CALVADOS', label: '깔바도스(사과)' },
+      { value: 'BRANDY', label: '브랜디' },
+      { value: 'PISCO', label: '피스코·그라파' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '스니프터 니트', label: '스니프터 니트' },
+      { value: '온더락', label: '온더락' },
+      { value: '하이볼·진저', label: '하이볼·진저' },
+      { value: '사이드카·칵테일', label: '칵테일' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'GRADE', placeholder: '등급 (VS, VSOP, XO, Hors d’Age)' },
+      region: { label: 'CRU / ORIGIN', placeholder: '산지 (그랑 샹파뉴, 노르망디 등)' },
+      vintage: { label: 'AGE / CRU', placeholder: '숙성 연수 또는 빈티지' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['VS', 'VSOP', '나폴레옹', 'XO', '그랑 샹파뉴', '깔바도스'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'fruit', label: '건과일·과실' },
+      { id: 'floral', label: '꽃·시트러스' },
+      { id: 'oak', label: '오크·달콤' },
+      { id: 'rancio', label: '스파이스·란시오' },
+    ],
+    aromas: [
+      { name: '건포도·건과일', cat: 'fruit', svg: SVG_ICONS.jam },
+      { name: '자두·프룬', cat: 'fruit', svg: SVG_ICONS.plum },
+      { name: '살구·복숭아', cat: 'fruit', svg: SVG_ICONS.apricot },
+      { name: '사과·배', cat: 'fruit', emoji: '🍎' },
+      { name: '포도·머스캣', cat: 'fruit', emoji: '🍇' },
+      { name: '오렌지필', cat: 'floral', emoji: '🍊' },
+      { name: '흰 꽃', cat: 'floral', svg: SVG_ICONS.whiteFlower },
+      { name: '바이올렛·제비꽃', cat: 'floral', svg: SVG_ICONS.violet },
+      { name: '바닐라', cat: 'oak', svg: SVG_ICONS.vanilla },
+      { name: '카라멜·토피', cat: 'oak', svg: SVG_ICONS.caramel },
+      { name: '꿀', cat: 'oak', emoji: '🍯' },
+      { name: '토스트 오크', cat: 'oak', svg: SVG_ICONS.oak },
+      { name: '아몬드·견과류', cat: 'oak', svg: SVG_ICONS.almond },
+      { name: '초콜릿·커피', cat: 'oak', emoji: '🍫' },
+      { name: '시나몬', cat: 'rancio', svg: SVG_ICONS.cinnamon },
+      { name: '정향·후추', cat: 'rancio', svg: SVG_ICONS.spice },
+      { name: '가죽', cat: 'rancio', svg: SVG_ICONS.leather },
+      { name: '시가·란시오', cat: 'rancio', svg: SVG_ICONS.cigar },
+    ],
+    tasteRows: [
+      { key: '건과일', low: '생과일·산뜻', high: '농축 건과일', desc: '건포도·무화과·프룬·살구·구운 사과 등 과실 증류주 특유의 농밀한 과실 풍미입니다.' },
+      { key: '플로럴', low: '절제됨', high: '화사함', desc: '오드비에서 피어나는 흰 꽃·제비꽃·오렌지 블라썸의 우아한 꽃내음입니다.' },
+      { key: '오크·바닐라', low: '라이트', high: '진함', desc: '리무쟁·트롱세 오크 숙성에서 오는 바닐라·카라멜·토스트 우드 풍미입니다.' },
+      { key: '스파이스', low: '부드러움', high: '복합·란시오', desc: '시나몬·정향·육두구 및 장기 숙성 시 나타나는 가죽·시가·견과의 란시오 복합미입니다.' },
+      { key: '바디', low: '라이트', high: '벨벳·풀', desc: '입안을 부드럽게 감싸는 실키하고 묵직한 질감입니다.' },
+      { key: '여운', low: '짧음', high: '긴 여운', desc: '목넘김 이후 코끝에 우아하게 이어지는 피니시의 길이입니다.' },
+    ],
+    radarOrder: ['건과일', '플로럴', '오크·바닐라', '여운', '바디', '스파이스'],
+    shapeLabel: '육각형',
+    quickPairing: ['다크초콜릿', '블루치즈·콩테', '건무화과·견과', '애플파이', '에스프레소', '단독 음용'],
+    quickNotes: ['우아한 포도·건과일향', '부드러운 벨벳 목넘김', 'XO 특유의 깊은 여운', '사과향 가득 깔바도스', '하이볼도 맛있음', '재구매 의사 있음'],
+  },
+
+  liqueur: {
+    id: 'liqueur',
+    ribbon: 'SIP BACK AND RELAX · LIQUEUR & APERITIF NOTE',
+    colors: [
+      { hex: '#f7fafc', name: '투명 시럽' },
+      { hex: '#dec9ab', name: '크림 베이지' },
+      { hex: '#f2d94e', name: '레몬·유자' },
+      { hex: '#eb6a2b', name: '오렌지·아페롤' },
+      { hex: '#b81d38', name: '루비·캄파리' },
+      { hex: '#ef9bb4', name: '피치·핑크' },
+      { hex: '#38a862', name: '에메랄드·멜론' },
+      { hex: '#1877cc', name: '블루 큐라소' },
+      { hex: '#6b3fa0', name: '바이올렛·카시스' },
+      { hex: '#241612', name: '커피·에스프레소' },
+    ],
+    typeLabel: 'TYPE',
+    types: [
+      { value: 'FRUIT', label: '과일 리큐르' },
+      { value: 'HERB', label: '허브·비터' },
+      { value: 'CREAM', label: '크림·커피·견과' },
+      { value: 'FLORAL', label: '플로럴·티' },
+      { value: 'VERMOUTH', label: '버무스·아페리티프' },
+      { value: 'RTD', label: '하이볼·RTD' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '온더락', label: '온더락' },
+      { value: '토닉·소다', label: '토닉·소다' },
+      { value: '우유·크림', label: '우유·크림' },
+      { value: '스프리츠·칵테일', label: '칵테일' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'FLAVOR', placeholder: '주 원료 (복숭아, 오렌지, 커피, 허브 등)' },
+      region: { label: 'ORIGIN', placeholder: '브랜드 · 국가' },
+      vintage: { label: 'STYLE', placeholder: '과일 / 비터 / 크림 / 버무스' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['과일 리큐르', '허브·아마로', '크림·밀크', '커피·카카오', '견과·아마레또', '아페리티프'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'fruit', label: '과일·시트러스' },
+      { id: 'berry', label: '베리·열대' },
+      { id: 'herb', label: '허브·비터·꽃' },
+      { id: 'dessert', label: '크림·커피·견과' },
+    ],
+    aromas: [
+      { name: '오렌지', cat: 'fruit', emoji: '🍊' },
+      { name: '레몬·라임', cat: 'fruit', emoji: '🍋' },
+      { name: '자몽', cat: 'fruit', svg: SVG_ICONS.grapefruit },
+      { name: '유자', cat: 'fruit', svg: SVG_ICONS.yuzu },
+      { name: '복숭아', cat: 'fruit', emoji: '🍑' },
+      { name: '살구', cat: 'fruit', svg: SVG_ICONS.apricot },
+      { name: '사과·배', cat: 'fruit', emoji: '🍏' },
+      { name: '멜론', cat: 'fruit', emoji: '🍈' },
+      { name: '체리', cat: 'berry', emoji: '🍒' },
+      { name: '딸기·라즈베리', cat: 'berry', emoji: '🍓' },
+      { name: '카시스·베리', cat: 'berry', emoji: '🫐' },
+      { name: '파인애플·망고', cat: 'berry', emoji: '🍍' },
+      { name: '코코넛', cat: 'berry', emoji: '🥥' },
+      { name: '리치·패션프루트', cat: 'berry', emoji: '🥝' },
+      { name: '약초·비터', cat: 'herb', svg: SVG_ICONS.bitterHerb },
+      { name: '아니스·감초', cat: 'herb', svg: SVG_ICONS.anise },
+      { name: '민트·허브', cat: 'herb', emoji: '🍃' },
+      { name: '녹차·홍차', cat: 'herb', emoji: '🍵' },
+      { name: '엘더플라워·꽃', cat: 'herb', svg: SVG_ICONS.whiteFlower },
+      { name: '장미·라벤더', cat: 'herb', emoji: '🌹' },
+      { name: '크림·우유', cat: 'dessert', emoji: '🥛' },
+      { name: '커피·에스프레소', cat: 'dessert', emoji: '☕' },
+      { name: '초콜릿·카카오', cat: 'dessert', emoji: '🍫' },
+      { name: '바닐라', cat: 'dessert', svg: SVG_ICONS.vanilla },
+      { name: '카라멜·꿀', cat: 'dessert', svg: SVG_ICONS.caramel },
+      { name: '아몬드·헤이즐넛', cat: 'dessert', svg: SVG_ICONS.almond },
+      { name: '시나몬·생강', cat: 'dessert', svg: SVG_ICONS.cinnamon },
+      { name: '오크·스파이스', cat: 'dessert', svg: SVG_ICONS.oak },
+    ],
+    tasteRows: [
+      { key: '당도', low: '드라이', high: '달콤', desc: '시럽·과즙·크림 등에서 느껴지는 단맛의 강도입니다.' },
+      { key: '과일·꽃', low: '은은', high: '화려', desc: '복숭아·오렌지·멜론·베리·엘더플라워 등 직관적인 과실·꽃 풍미입니다.' },
+      { key: '허브·비터', low: '부드러움', high: '쌉싸름', desc: '캄파리·아페롤·예거·샤르트뢰즈처럼 약초·껍질에서 오는 씁쓸하고 복합적인 풍미입니다.' },
+      { key: '크림·디저트', low: '가벼움', high: '진한 디저트', desc: '우유·크림·커피·초콜릿·견과처럼 묵직하고 달콤한 디저트 질감입니다.' },
+      { key: '알코올감', low: '순함', high: '강렬', desc: '도수에서 오는 알코올 존재감과 화끈한 타격감입니다.' },
+      { key: '여운', low: '짧음', high: '긴 여운', desc: '목넘김 뒤 입안에 남는 향과 여운의 길이입니다.' },
+    ],
+    radarOrder: ['당도', '과일·꽃', '크림·디저트', '여운', '알코올감', '허브·비터'],
+    shapeLabel: '육각형',
+    quickPairing: ['토닉워터', '우유·아이스크림', '스파클링(스프리츠)', '디저트', '과일', '치즈'],
+    quickNotes: ['토닉·소다에 찰떡', '디저트처럼 달콤함', '우유에 타면 최고', '쌉싸름한 식전주', '홈텐딩 필수템', '가성비 좋음'],
+  },
+
+  beer: {
+    id: 'beer',
+    ribbon: 'SIP BACK AND RELAX · BEER & CIDER NOTE',
+    colors: [
+      { hex: '#f5e89a', name: '페일 라거' },
+      { hex: '#ebc84d', name: '골든 에일' },
+      { hex: '#e2a33a', name: '헤이지·IPA' },
+      { hex: '#c86a24', name: '앰버·레드 에일' },
+      { hex: '#7a3b18', name: '브라운·둔켈' },
+      { hex: '#261812', name: '스타우트 블랙' },
+      { hex: '#e87f98', name: '프루트 사워' },
+    ],
+    typeLabel: 'STYLE',
+    types: [
+      { value: 'LAGER', label: '라거·필스너' },
+      { value: 'IPA', label: 'IPA·페일에일' },
+      { value: 'WHEAT', label: '밀맥주·바이젠' },
+      { value: 'STOUT', label: '스타우트·포터' },
+      { value: 'SOUR', label: '사워·프루트' },
+      { value: 'CIDER', label: '사이더' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '파인트', label: '파인트' },
+      { value: '튤립·스니프터', label: '튤립글라스' },
+      { value: '바이젠잔', label: '바이젠잔' },
+      { value: '캔·병 직음', label: '캔·병' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'STYLE', placeholder: '세부 스타일 (NEIPA, 필스너, 임페리얼 스타우트 등)' },
+      region: { label: 'BREWERY', placeholder: '브루어리 · 국가' },
+      vintage: { label: 'IBU', placeholder: '쓴맛 지수 (예: IBU 45)' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['필스너', '페일에일', 'IPA·헤이지', '바이젠·윗비어', '스타우트', '사워·고제', '애플 사이더'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'hop', label: '홉·시트러스' },
+      { id: 'malt', label: '몰트·로스트' },
+      { id: 'yeast', label: '효모·과일' },
+    ],
+    aromas: [
+      { name: '자몽·시트러스', cat: 'hop', svg: SVG_ICONS.grapefruit },
+      { name: '망고·열대과일', cat: 'hop', emoji: '🥭' },
+      { name: '파인애플', cat: 'hop', emoji: '🍍' },
+      { name: '솔잎·허브', cat: 'hop', emoji: '🌲' },
+      { name: '꽃·플로럴', cat: 'hop', svg: SVG_ICONS.whiteFlower },
+      { name: '몰트·곡물', cat: 'malt', svg: SVG_ICONS.malt },
+      { name: '빵·비스킷', cat: 'malt', emoji: '🥖' },
+      { name: '카라멜·토피', cat: 'malt', svg: SVG_ICONS.caramel },
+      { name: '꿀', cat: 'malt', emoji: '🍯' },
+      { name: '커피·에스프레소', cat: 'malt', emoji: '☕' },
+      { name: '초콜릿·카카오', cat: 'malt', emoji: '🍫' },
+      { name: '바나나', cat: 'yeast', emoji: '🍌' },
+      { name: '정향·스파이스', cat: 'yeast', svg: SVG_ICONS.spice },
+      { name: '사과·배', cat: 'yeast', emoji: '🍏' },
+      { name: '베리·체리', cat: 'yeast', emoji: '🍒' },
+      { name: '오크·바닐라', cat: 'malt', svg: SVG_ICONS.oak },
+    ],
+    tasteRows: [
+      { key: '홉·향', low: '은은', high: '홉 폭발', desc: '시트러스·열대과일·솔잎처럼 홉에서 터져 나오는 화사한 아로마 강도입니다.' },
+      { key: '쓴맛', low: '부드러움', high: '쌉싸름(IBU)', desc: '홉과 로스팅 몰트에서 오는 쌉싸름한 비터감(IBU)의 정도입니다.' },
+      { key: '몰트·고소함', low: '가벼움', high: '진한 몰트', desc: '보리 맥아의 빵·비스킷·카라멜·로스팅 커피 같은 고소하고 깊은 풍미입니다.' },
+      { key: '산미', low: '없음', high: '짜릿한 사워', desc: '사워·고제·람빅·사이더에서 느껴지는 상큼하고 톡 쏘는 신맛입니다.' },
+      { key: '탄산·청량', low: '부드러움', high: '강한 탄산', desc: '입안을 때리는 탄산감과 시원하게 넘어가는 청량한 음용성입니다.' },
+      { key: '바디', low: '라이트', high: '묵직함', desc: '라거처럼 가벼운 질감부터 스타우트·발리와인처럼 진득한 무게감까지입니다.' },
+    ],
+    radarOrder: ['홉·향', '쓴맛', '몰트·고소함', '바디', '탄산·청량', '산미'],
+    shapeLabel: '육각형',
+    quickPairing: ['치킨·튀김', '피자·버거', '소시지', '바비큐', '치즈', '디저트(스타우트)'],
+    quickNotes: ['청량한 목넘김', '시트러스 홉향 가득', '고소한 몰트 밸런스', '부드러운 밀맥주', '진한 커피·초콜릿', '재구매 의사 있음'],
+  },
+
+  korean: {
+    id: 'korean',
+    ribbon: 'SIP BACK AND RELAX · KOREAN TRADITIONAL NOTE',
+    colors: [
+      { hex: '#f7fafc', name: '수정 투명' },
+      { hex: '#f3f1e8', name: '유백(탁주)' },
+      { hex: '#f2e8bc', name: '연한 미색' },
+      { hex: '#e5c667', name: '황금 약주' },
+      { hex: '#cc8a36', name: '오크 숙성' },
+      { hex: '#c84b5c', name: '오미자·복분자' },
+    ],
+    typeLabel: 'STYLE',
+    types: [
+      { value: 'SOJU', label: '증류식 소주' },
+      { value: 'MAKGEOLLI', label: '탁주·막걸리' },
+      { value: 'YAKJU', label: '약주·청주' },
+      { value: 'FRUIT', label: '과실주·복분자' },
+      { value: 'MEAD', label: '미드(벌꿀술)' },
+    ],
+    subLabel: 'SERVE',
+    subOptions: [
+      { value: '차갑게', label: '차갑게' },
+      { value: '온더락', label: '온더락' },
+      { value: '하이볼·토닉', label: '하이볼·토닉' },
+      { value: '상온', label: '상온' },
+    ],
+    fieldLabels: {
+      grapes: { label: 'RAW', placeholder: '원료 (경기미, 누룩, 오크숙성, 꿀 등)' },
+      region: { label: 'BREWERY', placeholder: '양조장 · 지역' },
+      vintage: { label: 'TYPE', placeholder: '감압/상압 증류, 생막걸리 등' },
+      alc: { label: 'ABV', placeholder: '%' },
+    },
+    extraChipsField: 'grapes',
+    extraChips: ['증류식 소주', '오크 숙성', '무감미료 막걸리', '생막걸리', '약주·청주', '벌꿀 미드'],
+    aromaCategories: [
+      { id: 'all', label: '전체' },
+      { id: 'rice', label: '쌀·누룩' },
+      { id: 'fruit', label: '과일·꿀' },
+      { id: 'nature', label: '꽃·솔잎·숙성' },
+    ],
+    aromas: [
+      { name: '갓 지은 밥', cat: 'rice', emoji: '🍚' },
+      { name: '누룩', cat: 'rice', svg: SVG_ICONS.koji },
+      { name: '요거트·유산균', cat: 'rice', emoji: '🥛' },
+      { name: '견과류·밤', cat: 'rice', emoji: '🌰' },
+      { name: '배·사과', cat: 'fruit', emoji: '🍐' },
+      { name: '참외·멜론', cat: 'fruit', emoji: '🍈' },
+      { name: '복숭아·자두', cat: 'fruit', emoji: '🍑' },
+      { name: '유자·감귤', cat: 'fruit', svg: SVG_ICONS.yuzu },
+      { name: '베리·복분자', cat: 'fruit', svg: SVG_ICONS.blackberry },
+      { name: '꿀', cat: 'fruit', emoji: '🍯' },
+      { name: '국화·흰 꽃', cat: 'nature', svg: SVG_ICONS.whiteFlower },
+      { name: '솔잎·허브', cat: 'nature', emoji: '🌲' },
+      { name: '오크·바닐라', cat: 'nature', svg: SVG_ICONS.oak },
+      { name: '스파이스·생강', cat: 'nature', emoji: '🫚' },
+      { name: '미네랄', cat: 'nature', svg: SVG_ICONS.mineral },
+      { name: '흙·항아리', cat: 'nature', svg: SVG_ICONS.earth },
+    ],
+    tasteRows: [
+      { key: '단맛', low: '드라이', high: '달콤', desc: '쌀의 자연스러운 단맛이나 꿀·과실에서 우러나는 감미의 정도입니다.' },
+      { key: '산미', low: '부드러움', high: '상큼', desc: '누룩·유산균·과실에서 오는 기분 좋은 산뜻함과 청량감입니다.' },
+      { key: '곡물·누룩', low: '깔끔', high: '구수·진함', desc: '쌀·누룩 특유의 구수한 곡물향과 깊은 감칠맛(우마미)의 비중입니다.' },
+      { key: '깔끔함', low: '걸쭉·진함', high: '맑고 깔끔', desc: '증류식 소주나 맑은 약주처럼 군더더기 없이 정갈하게 떨어지는 정도입니다.' },
+      { key: '바디', low: '가벼움', high: '묵직·걸쭉', desc: '입안에서 느껴지는 질감의 두께. 맑은 술은 가볍고 프리미엄 탁주는 묵직합니다.' },
+      { key: '여운', low: '짧음', high: '긴 여운', desc: '목넘김 뒤 남는 곡물·과실·오크 여운의 길이입니다.' },
+    ],
+    radarOrder: ['단맛', '산미', '곡물·누룩', '여운', '바디', '깔끔함'],
+    shapeLabel: '육각형',
+    quickPairing: ['전·부침개', '보쌈·수육', '회·해산물', '한우 구이', '한식 안주', '과일'],
+    quickNotes: ['깔끔한 증류식 소주', '구수한 쌀 감칠맛', '요거트 같은 상큼함', '토닉·레몬에 찰떡', '한식과 최고의 궁합', '재구매 의사 있음'],
+  },
 };
 
 export const ALL_COLOR_BY_HEX = new Map();
@@ -514,15 +1124,56 @@ const WHISKY_NAME_HINTS = [
   '로얄살루트', '몽키숄더', '버팔로', '듀어스', '에반 윌리엄스', '우드포드', '노브크릭', '싱글몰트', '버번',
 ];
 
+const VODKA_HINTS = ['보드카', 'vodka', '앱솔루트', 'absolut', '스미노프', 'smirnoff', '그레이구스', 'grey goose', '벨베디어', 'belvedere', '시락', 'ciroc', '케텔원', 'ketel one', '스톨리', 'stoli', '핀란디아', 'finlandia', '티토스', 'tito'];
+const GIN_HINTS = ['진 ', ' 진', 'gin', '핸드릭스', 'hendrick', '봄베이', 'bombay', '탱커레이', 'tanqueray', '비피터', 'beefeater', '고든스', 'gordon', '로쿠', 'roku', '몽키 47', 'monkey 47', '보타니스트', 'botanist', '키노비', 'ki no bi', '말피', 'malfy'];
+const RUM_HINTS = ['럼', 'rum', '바카디', 'bacardi', '캡틴모건', 'captain morgan', '하바나', 'havana', '말리부', 'malibu', '디플로마티코', 'diplomatico', '자카파', 'zacapa', '플랜테이션', 'plantation', '론 ', '마이어스', 'myers', '크라켄', 'kraken', '애플턴', 'appleton', '카샤사', 'cachaca'];
+const TEQUILA_HINTS = ['데킬라', '테킬라', '데낄라', 'tequila', '메즈칼', '메스칼', 'mezcal', '호세쿠엘보', '호세 쿠엘보', 'cuervo', '패트론', 'patron', '돈훌리오', '돈 훌리오', 'don julio', '1800', '에스폴론', 'espolon', '카사미고스', 'casamigos', '클라세 아줄', 'clase azul', '올메카', 'olmeca', '사우자', 'sauza'];
+const BRANDY_HINTS = ['브랜디', 'brandy', '꼬냑', '코냑', 'cognac', '아르마냑', 'armagnac', '깔바도스', '칼바도스', 'calvados', '헤네시', 'hennessy', '레미마틴', '레미 마틴', 'remy martin', '마르텔', 'martell', '까뮤', 'camus', '쿠르부아지에', 'courvoisier', '피스코', 'pisco', '그라파', 'grappa'];
+const BEER_KINDS = new Set(['라거', '에일', '사워', '맥주', '사이더', '발포주', '논알콜']);
+const KOREAN_KINDS = new Set(['증류주', '발효주', '약주', '청주', '우리술', '미드', '일본식 소주', '화이트', '레드', '로제', '과일', '허브', '디저트']);
+const SAKE_HINTS = ['사케', '일본술', '중국술', '백주', '고량주', '마오타이', '우량예', '연태', '수정방', 'sake', 'baijiu', '준마이', '다이긴조', '긴조', '혼조조'];
+
 export function profileKeyForItem(item) {
   const cat = item?.category || 'wine';
-  if (cat === 'sake') return 'sake';
+  const kind = String(item?.kind || '').trim();
+  const txt = `${kind} ${item?.name || ''} ${item?.en || ''}`.toLowerCase();
+
+  // Exact kind matches first (most reliable across Bottle Bunker & Dailyshot)
+  if (kind === '보드카') return 'vodka';
+  if (kind === '진') return 'gin';
+  if (kind === '럼') return 'rum';
+  if (kind === '데킬라' || kind === '메즈칼') return 'tequila';
+  if (kind === '브랜디') return 'brandy';
+  if (kind === '리큐르' || kind === '버무스' || kind === '하이볼') return 'liqueur';
+  if (kind === '일본술' || kind === '중국술' || kind === '백주(고량주)' || kind === '사케(청주)') return 'sake';
+  if (kind === '싱글몰트위스키' || kind === '블렌디드위스키' || kind === '버번위스키' || kind === '일본위스키' || kind === '아메리칸(버번)' || kind === '라이' || kind === '싱글몰트') return 'whisky';
+  if (BEER_KINDS.has(kind)) return 'beer';
+  if (kind === '증류주' || kind === '발효주' || kind === '약주' || kind === '청주' || kind === '우리술' || kind === '미드' || kind === '일본식 소주') return 'korean';
+
+  if (cat === 'wine') return 'wine';
   if (cat === 'whisky') return 'whisky';
-  if (cat === 'spirits') return 'spirits';
-  if (cat === 'etc' || item?.itemTp === 'LIQUOR') {
-    const txt = `${item?.name || ''} ${item?.en || ''} ${item?.kind || ''}`.toLowerCase();
-    return WHISKY_NAME_HINTS.some(k => txt.includes(k)) ? 'whisky' : 'spirits';
+  if (cat === 'sake') return 'sake';
+
+  if (cat === 'beer') {
+    if (KOREAN_KINDS.has(kind)) {
+      if (/(맥주|라거|에일|ipa|스타우트|필스너|바이젠|사이더|beer|lager|ale|stout|cider)/.test(txt)) return 'beer';
+      return 'korean';
+    }
+    return 'beer';
   }
+
+  // Spirits / etc / miniature / liquor fallback via name hints
+  if (WHISKY_NAME_HINTS.some(k => txt.includes(k))) return 'whisky';
+  if (VODKA_HINTS.some(k => txt.includes(k))) return 'vodka';
+  if (TEQUILA_HINTS.some(k => txt.includes(k))) return 'tequila';
+  if (BRANDY_HINTS.some(k => txt.includes(k))) return 'brandy';
+  if (RUM_HINTS.some(k => txt.includes(k))) return 'rum';
+  if (GIN_HINTS.some(k => txt.includes(k))) return 'gin';
+  if (SAKE_HINTS.some(k => txt.includes(k))) return 'sake';
+  if (/(맥주|라거|에일|ipa|스타우트|사이더|발포주|beer|lager|ale|cider)/.test(txt)) return 'beer';
+  if (/(소주|막걸리|탁주|약주|청주|복분자|오미자|문배주|안동소주|화요|일품진로|원소주|미드)/.test(txt)) return 'korean';
+
+  if (cat === 'spirits' || cat === 'etc' || item?.itemTp === 'LIQUOR') return 'liqueur';
   return 'wine';
 }
 

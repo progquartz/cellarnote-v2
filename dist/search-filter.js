@@ -1,13 +1,33 @@
-import { SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261209b';
+import { SHEET_PROFILES, profileKeyForItem } from './tasting-sheet.js?v=20261215a';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const PROFILE_SHORT_TO_ID = { w: 'wine', k: 'whisky', s: 'spirits', j: 'sake' };
+const PROFILE_SHORT_TO_ID = {
+  w: 'wine',
+  k: 'whisky',
+  v: 'vodka',
+  g: 'gin',
+  r: 'rum',
+  t: 'tequila',
+  b: 'brandy',
+  l: 'liqueur',
+  j: 'sake',
+  e: 'beer',
+  c: 'korean',
+  s: 'liqueur',
+};
 const PROFILE_LABELS = {
-  wine: '와인 (46향 · 5축)',
-  whisky: '위스키 (20향 · 6축)',
-  spirits: '스피릿 · 리큐르 (60향 · 6축)',
-  sake: '사케 · 중국술 (20향 · 6축)',
+  wine: '와인',
+  whisky: '위스키',
+  vodka: '보드카',
+  gin: '진',
+  rum: '럼',
+  tequila: '데킬라·메즈칼',
+  brandy: '브랜디·꼬냑',
+  liqueur: '리큐르',
+  sake: '사케·백주',
+  beer: '맥주·사이더',
+  korean: '전통주·소주',
 };
 
 const INTENSITY_LABELS = { 1: '은은+', 2: '보통+', 3: '강함' };

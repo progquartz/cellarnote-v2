@@ -294,15 +294,37 @@ export const DRINK_TREE = [
   },
 ];
 
-export const QUICK_MOODS = [
-  { id: 'sweet_easy', label: '부드럽고 달콤하게', icon: '🍯', desc: '입문자도 편하게 즐기는 달콤·과실 스타일',
-    taste: { 당도: [4, 5], 단맛: [4, 5], '과일·꽃': [4, 5] } },
-  { id: 'crisp_fresh', label: '상큼 · 청량하게', icon: '🍋', desc: '가볍고 산뜻하게 입맛을 돋우는 스타일',
-    taste: { 산도: [4, 5], '탄산·청량': [4, 5], 시트러스: [4, 5], 깔끔함: [4, 5] } },
-  { id: 'bold_rich', label: '묵직하고 진하게', icon: '🪵', desc: '깊은 바디감과 긴 여운의 진한 한 잔',
-    taste: { 바디: [4, 5], '오크·바디': [4, 5], 여운: [4, 5], 타닌: [4, 5] } },
-  { id: 'smoky_unique', label: '스모키 · 개성 있게', icon: '🔥', desc: '피트·스모크·허브·스파이스의 강렬한 매력',
-    taste: { 피트: [3, 5], 스모크: [3, 5], 스파이시: [4, 5], 주니퍼: [4, 5], '허브·비터': [4, 5] } },
+export const FAVORITE_AROMAS = [
+  { id: 'citrus', label: '상큼 시트러스', icon: '🍋', sub: '레몬 · 라임 · 자몽 · 유자',
+    match: ['레몬', '라임', '자몽', '오렌지', '유자', '시트러스', '레몬·라임', '라임·시트러스', '자몽·시트러스', '유자·감귤', '오렌지필'] },
+  { id: 'stone_fruit', label: '복숭아 · 살구', icon: '🍑', sub: '달큰하고 부드러운 핵과향',
+    match: ['복숭아', '살구', '살구·복숭아', '복숭아·자두'] },
+  { id: 'orchard', label: '사과 · 배', icon: '🍏', sub: '청량한 과수원 과실향',
+    match: ['사과', '청사과', '배', '사과·배', '배·사과', '청포도', '포도·머스캣', '참외·멜론', '멜론'] },
+  { id: 'red_berry', label: '딸기 · 체리', icon: '🍓', sub: '화사한 붉은 베리향',
+    match: ['딸기', '체리', '라즈베리', '딸기·라즈베리', '베리·라즈베리', '베리·체리', '석류·크랜베리'] },
+  { id: 'dark_berry', label: '블랙베리 · 자두', icon: '🫐', sub: '진하고 농축된 검은 과실',
+    match: ['블랙베리', '자두', '자두·프룬', '카시스·베리', '카시스·블루베리', '베리·복분자', '건포도·셰리', '건포도·건과일', '잼', '포도'] },
+  { id: 'tropical', label: '열대과일', icon: '🍍', sub: '파인애플 · 망고 · 코코넛',
+    match: ['파인애플', '망고', '바나나', '코코넛', '망고·열대과일', '파인애플·망고', '파인애플·열대', '리치·패션프루트'] },
+  { id: 'floral', label: '꽃 · 플로럴', icon: '🌸', sub: '흰 꽃 · 장미 · 엘더플라워',
+    match: ['흰 꽃', '장미', '아카시아', '엘더플라워', '라벤더', '바이올렛', '바이올렛·제비꽃', '꽃·헤더', '꽃·플로럴', '엘더플라워·꽃', '장미·라벤더', '국화·흰 꽃'] },
+  { id: 'herb', label: '허브 · 주니퍼', icon: '🌿', sub: '민트 · 솔잎 · 보태니컬',
+    match: ['허브', '주니퍼', '민트', '로즈마리', '솔잎·유칼립투스', '솔잎·허브', '민트·허브', '허브·민트', '바질·타임', '오이', '풀', '약초·비터', '녹차·홍차', '녹차·산초', '구운 아가베'] },
+  { id: 'vanilla', label: '바닐라 · 크림', icon: '🍦', sub: '부드럽고 크리미한 달콤함',
+    match: ['바닐라', '우유', '크림·우유', '크림·치즈', '요거트', '요거트·유산균', '감자·크리미', '오크·바닐라'] },
+  { id: 'honey', label: '꿀 · 카라멜', icon: '🍯', sub: '달콤한 꿀 · 토피 · 흑설탕',
+    match: ['꿀', '카라멜', '카라멜·토피', '카라멜·꿀', '꿀·아몬드', '흑설탕', '사탕수수·당밀'] },
+  { id: 'oak', label: '오크 · 우디', icon: '🪵', sub: '숙성된 오크통 · 나무향',
+    match: ['오크', '토스트 오크', '오크·나무', '오크·바닐라', '오크·스파이스', '나무', '삼나무(다루)'] },
+  { id: 'choco', label: '초콜릿 · 커피', icon: '🍫', sub: '진한 카카오 · 에스프레소',
+    match: ['초콜릿', '초콜릿·카카오', '초콜릿·커피', '커피', '커피·에스프레소'] },
+  { id: 'nutty', label: '견과 · 곡물', icon: '🥜', sub: '아몬드 · 몰트 · 쌀 · 브리오슈',
+    match: ['아몬드', '견과류', '아몬드·견과류', '아몬드·헤이즐넛', '견과류·밤', '빵', '빵·비스킷', '몰트·곡물', '밀·곡물', '호밀·빵', '갓 지은 밥', '누룩', '누룩(코지)'] },
+  { id: 'spice', label: '스파이스 · 후추', icon: '🌶️', sub: '시나몬 · 후추 · 생강 · 정향',
+    match: ['향신료', '시나몬', '후추', '생강', '정향·후추', '정향·육두구', '정향·스파이스', '카다멈·정향', '후추·칠리', '시나몬·스파이스', '시나몬·생강', '스파이스·생강', '아니스·감초'] },
+  { id: 'smoke', label: '스모크 · 피트', icon: '🔥', sub: '피트 훈연 · 가죽 · 미네랄',
+    match: ['피트 스모크', '요오드·정로환', '스모크·화덕', '스모크·구운향', '가죽', '시가', '시가·란시오', '바다소금', '미네랄', '미네랄·청량', '미네랄·소금', '돌·자갈', '흙', '흙·어시'] },
 ];
 
 export function loadRecentSearches(safeGet) {
@@ -349,18 +371,21 @@ export function computeBoostScore(w, boost, { getMergedFlavor, bunkerTaste, getT
   }
 
   if (boost.type === 'personal') {
-    if (boost.mood) {
+    if (boost.aroma) {
       const flav = getMergedFlavor(w, null, true);
-      if (!flav?.taste) return 0;
-      let hits = 0, total = 0;
-      for (const [ax, [lo, hi]] of Object.entries(boost.mood.taste || {})) {
-        const v = Number(flav.taste[ax]?.val || 0);
-        if (v > 0) {
-          total += 1;
-          if (v >= lo && v <= hi) hits += 1;
+      if (!flav?.aromas?.size) return 0;
+      let maxInten = 0;
+      let hitCount = 0;
+      for (const name of boost.aroma.match || []) {
+        const info = flav.aromas.get(name);
+        if (info && info.intensity > 0) {
+          hitCount += 1;
+          if (info.intensity > maxInten) maxInten = info.intensity;
         }
       }
-      return total > 0 ? Math.round((hits / total) * 36) : 0;
+      if (maxInten === 0) return 0;
+      const base = maxInten === 3 ? 38 : maxInten === 2 ? 28 : 16;
+      return Math.min(48, base + Math.min(10, (hitCount - 1) * 5));
     }
     if (userTasteProfile?.totalNotes > 0) {
       const { bonus, signalCount } = getTasteBonus(w);
@@ -597,27 +622,25 @@ export function createSearchOverlay({
       const hasNotes = Boolean(prof && prof.totalNotes > 0);
       panelHtml = `
         <div class="so-grid-head">
-          <strong>내가 좋아할만한 술 추천</strong>
-          <span>${hasNotes ? `기록하신 시음 노트 ${prof.totalNotes}건의 취향 프로필을 반영해요` : '지금 끌리는 무드를 고르거나 시음 노트를 쌓아보세요'}</span>
+          <strong>좋아하는 향이 있나요?</strong>
+          <span>끌리는 향을 고르면 그 향이 풍부한 술에 우선 가점을 드려요</span>
         </div>
         ${hasNotes ? `
           <button type="button" class="so-personal-cta" data-personal-go="1">
             <span class="so-pcta-icon">✨</span>
             <span class="so-pcta-body">
-              <strong>내 시음 기록 기반 맞춤 추천 적용하기</strong>
+              <strong>내 시음 기록(${prof.totalNotes}건) 기반 맞춤 추천</strong>
               <small>자주 높게 평가한 향 · 맛 · 주종에 우선 가점을 부여해요</small>
             </span>
             <span class="so-pcta-arrow">적용 →</span>
           </button>
         ` : ''}
-        <div class="so-sub-grid">
-          ${QUICK_MOODS.map(m => `
-            <button type="button" class="so-sub-tile" data-mood-pick="${esc(m.id)}">
-              <span class="so-sub-icon">${m.icon}</span>
-              <span class="so-sub-body">
-                <strong>${esc(m.label)}</strong>
-                <small>${esc(m.desc)}</small>
-              </span>
+        <div class="so-aroma-grid">
+          ${FAVORITE_AROMAS.map(a => `
+            <button type="button" class="so-aroma-tile" data-aroma-pick="${esc(a.id)}">
+              <span class="so-aroma-icon">${a.icon}</span>
+              <span class="so-aroma-name">${esc(a.label)}</span>
+              <span class="so-aroma-sub">${esc(a.sub)}</span>
             </button>
           `).join('')}
         </div>
@@ -771,12 +794,12 @@ export function createSearchOverlay({
       return;
     }
 
-    const moodBtn = e.target.closest('[data-mood-pick]');
-    if (moodBtn) {
-      const mood = QUICK_MOODS.find(x => x.id === moodBtn.dataset.moodPick);
-      if (mood) {
+    const aromaBtn = e.target.closest('[data-aroma-pick]');
+    if (aromaBtn) {
+      const aroma = FAVORITE_AROMAS.find(x => x.id === aromaBtn.dataset.aromaPick);
+      if (aroma) {
         close();
-        onSelectBoost({ type: 'personal', label: `${mood.icon} ${mood.label} 추천`, badge: `${mood.icon} ${mood.label}`, mood });
+        onSelectBoost({ type: 'personal', label: `${aroma.icon} ${aroma.label} 향 추천`, badge: `${aroma.icon} ${aroma.label}`, aroma });
       }
       return;
     }

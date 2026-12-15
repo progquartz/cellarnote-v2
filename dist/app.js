@@ -35,7 +35,7 @@ import {
  toggleWishlistItem,
 } from './insights.js?v=20261215a';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
-import {computeBoostScore,createSearchOverlay} from './search-overlay.js?v=20261215m';
+import {computeBoostScore,createSearchOverlay} from './search-overlay.js?v=20261215n';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -95,22 +95,52 @@ function applyLivePrice(w){
   }
  }
 }
-function applyOffers(w){
- const offs=window.OFFERS?.[w.id];
- if(!Array.isArray(offs)||!offs.length)return;
- w.offers=offs;
- w.offerCount=offs.length;
- const best=offs[0];
- if(best&&best[1]>0){
-  w.price=best[1];
-  if(best[2]>best[1]){
-   w.basePrice=best[2];
-   w.discountPct=Math.round((1-best[1]/best[2])*100);
+function applyEffectiveOfferPricing(w){
+ if(!Array.isArray(w._rawOffers)||!w._rawOffers.length)return;
+ const activeOffs=excludeStoreOnly?w._rawOffers.filter(o=>o[5]!=='dailyshot-store'):w._rawOffers;
+ if(activeOffs.length){
+  w.offers=activeOffs;
+  w.offerCount=activeOffs.length;
+  const best=activeOffs[0];
+  if(best&&best[1]>0){
+   w.price=best[1];
+   if(best[2]>best[1]){
+    w.basePrice=best[2];
+    w.discountPct=Math.round((1-best[1]/best[2])*100);
+   }else{
+    delete w.basePrice;
+    delete w.discountPct;
+   }
+  }
+ }else{
+  w.offers=[];
+  w.offerCount=0;
+  w.price=w._origPrice;
+  if(w._origBasePrice&&w._origDiscountPct){
+   w.basePrice=w._origBasePrice;
+   w.discountPct=w._origDiscountPct;
   }else{
    delete w.basePrice;
    delete w.discountPct;
   }
  }
+ w._val=computeValue(w);
+}
+function syncActivePricesForMode(){
+ for(const w of data){
+  if(w._rawOffers)applyEffectiveOfferPricing(w);
+ }
+}
+function applyOffers(w){
+ if(w._origPrice===undefined){
+  w._origPrice=w.price;
+  w._origBasePrice=w.basePrice;
+  w._origDiscountPct=w.discountPct;
+ }
+ const offs=window.OFFERS?.[w.id];
+ if(!Array.isArray(offs)||!offs.length)return;
+ w._rawOffers=offs;
+ applyEffectiveOfferPricing(w);
 }
 function hydrateItem(w){
  applyLivePrice(w);
@@ -1443,7 +1473,9 @@ $('#grid').onkeydown=e=>{
 $('#sourceTabs').onclick=e=>{
  if(e.target.dataset.tab){
   tab=e.target.dataset.tab;
+  const prevEx=excludeStoreOnly;
   if(tab==='dailyshot-store')excludeStoreOnly=false;
+  if(prevEx!==excludeStoreOnly)syncActivePricesForMode();
   page=0;visibleCount=pageSize;$('#type').value='';render();syncAppHistory({push:true});
  }
 };
@@ -1458,8 +1490,10 @@ $('#saleOnly').onclick=()=>{saleOnly=!saleOnly;page=0;visibleCount=pageSize;rend
 $('#excludeStore')?.addEventListener('click',()=>{
  excludeStoreOnly=!excludeStoreOnly;
  if(excludeStoreOnly&&tab==='dailyshot-store')tab='all';
+ syncActivePricesForMode();
  page=0;visibleCount=pageSize;
  render();
+ if($('#detail')?.open&&active)detail(active,{fromHistory:true});
 });
 function openFlavorModal(){
  const allowSwitch=category==='all'||category==='journal'||category==='wishlist'||category==='spirits'||category==='etc'||category==='beer';
@@ -2157,7 +2191,7 @@ window.addEventListener('popstate',e=>{
   }
   if(st.sort&&$('#sort')&&$('#sort').value!==st.sort){$('#sort').value=st.sort;needRender=true}
   if(st.sale!==undefined&&Boolean(st.sale)!==saleOnly){saleOnly=Boolean(st.sale);needRender=true}
-  if(st.nostore!==undefined&&Boolean(st.nostore)!==excludeStoreOnly){excludeStoreOnly=Boolean(st.nostore);needRender=true}
+  if(st.nostore!==undefined&&Boolean(st.nostore)!==excludeStoreOnly){excludeStoreOnly=Boolean(st.nostore);syncActivePricesForMode();needRender=true}
   if(needRender){
    visibleCount=pageSize;
    render();

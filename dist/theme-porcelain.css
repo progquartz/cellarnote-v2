@@ -3087,3 +3087,55 @@ dialog.so-dialog::backdrop {
     padding: 0 4px;
   }
 }
+
+/* 15-Aroma Grid inside "좋아하는 향이 있나요?" */
+.so-aroma-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.so-aroma-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--sp-line);
+  background: var(--sp-porcelain);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s var(--sp-ease-out), border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.so-aroma-tile:hover {
+  background: var(--sp-surface);
+  border-color: var(--sp-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(15, 118, 110, 0.08);
+}
+
+.so-aroma-icon {
+  font-size: 20px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+
+.so-aroma-name {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--sp-ink);
+}
+
+.so-aroma-sub {
+  font-size: 10.5px;
+  color: var(--sp-ink-3);
+  line-height: 1.3;
+}
+
+@media (max-width: 640px) {
+  .so-aroma-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

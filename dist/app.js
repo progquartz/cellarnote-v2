@@ -24,7 +24,7 @@ import {
  prepareSearchIndex,
  profileForCategory,
  scoreSearchRelevance,
-} from './search-filter.js?v=20261215a';
+} from './search-filter.js?v=20261215s';
 import {
  buildUserTasteProfile,
  computeTasteBonus,
@@ -35,7 +35,7 @@ import {
  toggleWishlistItem,
 } from './insights.js?v=20261215a';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
-import {computeBoostScore,createSearchOverlay} from './search-overlay.js?v=20261215n';
+import {computeBoostScore,createSearchOverlay} from './search-overlay.js?v=20261215t';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -235,11 +235,13 @@ function recordRecentItem(id){
  recentIds=[key,...recentIds.filter(x=>x!==key)].slice(0,RECENT_MAX);
  safeSet(RECENT_KEY,JSON.stringify(recentIds));
  renderRecentRail();
+ renderSidebar();
 }
 function clearRecentItems(){
  recentIds=[];
  safeSet(RECENT_KEY,'[]');
  renderRecentRail();
+ renderSidebar();
 }
 function ensureRecentRail(){
  let el=document.getElementById('recentRail');
@@ -826,18 +828,25 @@ function renderSidebar(){
  counts.set('all',allTotal);
  const mobLabel=$('#mobileMenuLabel');
  if(mobLabel){
-  if(category==='journal')mobLabel.textContent='📝 평가한 술';
-  else if(category==='wishlist')mobLabel.textContent='❤️ 찜한 술';
+  if(category==='journal')mobLabel.textContent='📝 내가 마신 술';
+  else if(category==='wishlist')mobLabel.textContent='❤️ 마셔보고 싶은 술';
   else{
-   const curMeta=CATEGORIES.find(c=>c.id===category);
-   mobLabel.textContent=curMeta?(curMeta.icon+' '+curMeta.label):'메뉴';
+   const myTotal=historyMap.size+wishlistSet.size;
+   mobLabel.textContent=myTotal?('🍷 내 셀러 ('+myTotal+')'):'🍷 내 셀러';
   }
  }
  let wishSaleCnt=0;
  for(const id of wishlistSet){const w=byId.get(id);if(w&&w.discountPct>=1)wishSaleCnt++}
+ const recentItems=recentIds.map(id=>byId.get(id)).filter(Boolean).slice(0,6);
+ const isPersonalView=category==='journal'||category==='wishlist';
  $('#sidebar').innerHTML=
-  '<div class="sb-group">'
+  '<div class="sb-group sb-group--personal">'
    +'<div class="sb-title">MY CELLAR</div>'
+   +(isPersonalView
+    ?'<button type="button" class="sb-item sb-item--mob-all" data-cat="all">'
+      +'<span class="sb-name"><span>←</span>전체 술 둘러보기</span>'
+     +'</button>'
+    :'')
    +'<button type="button" class="sb-item '+(category==='journal'?'active':'')+'" data-cat="journal">'
     +'<span class="sb-name"><span>📝</span>내가 마신 술</span>'
     +'<span class="sb-badge">'+historyMap.size+'</span>'
@@ -847,7 +856,21 @@ function renderSidebar(){
     +'<span class="sb-badge">'+wishlistSet.size+'</span>'
    +'</button>'
   +'</div>'
-  +'<div class="sb-group">'
+  +(recentItems.length
+   ?'<div class="sb-group sb-group--mob-recent">'
+     +'<div class="sb-recent-head">'
+      +'<span class="sb-title">최근 본 술</span>'
+      +'<button type="button" class="sb-recent-clear" data-sb-recent-clear="1">비우기</button>'
+     +'</div>'
+     +'<div class="sb-recent-list">'
+      +recentItems.map(w=>'<button type="button" class="sb-recent-item" data-sb-recent-open="'+esc(w.id)+'">'
+       +'<span class="sb-recent-thumb">'+img(w)+'</span>'
+       +'<span class="sb-recent-info"><strong>'+esc(w.name)+'</strong><span>'+money(w.price)+'</span></span>'
+      +'</button>').join('')
+     +'</div>'
+    +'</div>'
+   :'')
+  +'<div class="sb-group sb-group--categories">'
    +'<div class="sb-title">종류별 둘러보기</div>'
    +CATEGORIES.map(c=>{
     const cnt=counts.get(c.id)||0;
@@ -1264,7 +1287,14 @@ let mobileMenuOpen=false;
 function setMobileMenu(open){
  mobileMenuOpen=Boolean(open);
  const sb=$('#sidebar'),btn=$('#mobileMenuBtn');
- if(sb)sb.classList.toggle('is-open',mobileMenuOpen);
+ if(sb){
+  if(mobileMenuOpen){
+   const hdr=document.querySelector('header');
+   const topPx=hdr?Math.max(56,Math.round(hdr.getBoundingClientRect().bottom+8)):110;
+   sb.style.setProperty('--mobile-menu-top',`${topPx}px`);
+  }
+  sb.classList.toggle('is-open',mobileMenuOpen);
+ }
  if(btn){
   btn.classList.toggle('is-open',mobileMenuOpen);
   btn.setAttribute('aria-expanded',String(mobileMenuOpen));
@@ -1276,6 +1306,17 @@ $('#mobileMenuBtn')?.addEventListener('click',e=>{
  setMobileMenu(!mobileMenuOpen);
 });
 $('#sidebar').onclick=e=>{
+ if(e.target.closest('[data-sb-recent-clear]')){
+  clearRecentItems();
+  return;
+ }
+ const recBtn=e.target.closest('[data-sb-recent-open]');
+ if(recBtn){
+  setMobileMenu(false);
+  const w=byId.get(recBtn.dataset.sbRecentOpen);
+  if(w)openWine(w);
+  return;
+ }
  const btn=e.target.closest('[data-cat]');
  if(!btn)return;
  const next=btn.dataset.cat;
@@ -1288,6 +1329,7 @@ $('#sidebar').onclick=e=>{
  closeSearchPopover();
  render();
  syncAppHistory({push:true});
+ if(window.scrollY>120)window.scrollTo({top:0,behavior:'smooth'});
 };
 const searchOverlay=createSearchOverlay({
  dialogEl:$('#searchOverlay'),

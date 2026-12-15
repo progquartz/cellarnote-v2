@@ -196,6 +196,29 @@ const SYNONYM_GROUPS = [
   ['베일리스', 'baileys'],
   ['말리부', 'malibu'],
   ['디사론노', '아마레토', 'disaronno', 'amaretto'],
+  // Sensory / Aroma / Taste Terms (Semantic Flavor Search)
+  ['꿀', '벌꿀', '허니', '꿀향', '꿀맛', 'honey'],
+  ['바닐라', '바닐라향', '바닐라맛', 'vanilla'],
+  ['카라멜', '캐러멜', '토피', '카라멜향', '캐러멜향', 'caramel'],
+  ['시트러스', '시트러스향', '레몬', '레몬향', '라임', '라임향', '자몽', '자몽향', '유자', '유자향', '감귤'],
+  ['복숭아', '복숭아향', '살구', '살구향', '피치'],
+  ['사과', '사과향', '청사과', '풋사과', '배향'],
+  ['딸기', '딸기향', '체리', '체리향', '라즈베리'],
+  ['블랙베리', '블랙베리향', '자두', '자두향', '카시스', '블루베리'],
+  ['열대과일', '열대과일향', '파인애플', '파인애플향', '망고', '망고향', '패션프루트', '코코넛'],
+  ['꽃향', '꽃향기', '플로럴', '흰꽃', '장미', '장미향', '아카시아', '엘더플라워'],
+  ['허브', '허브향', '민트', '로즈마리', '주니퍼', '솔잎', '보태니컬'],
+  ['오크', '오크향', '토스트오크', '우디', '나무향'],
+  ['초콜릿', '초콜릿향', '초코', '초코향', '카카오', '커피', '커피향', '에스프레소'],
+  ['견과', '견과류', '견과향', '아몬드', '헤이즐넛', '고소한', '몰트'],
+  ['스파이시', '향신료', '시나몬', '시나몬향', '계피', '후추', '생강', '알싸한'],
+  ['달콤', '달콤한', '달달', '달달한', '스위트', '단맛'],
+  ['상큼', '상큼한', '산미', '청량', '청량한'],
+  ['묵직', '묵직한', '풀바디', '진한'],
+  ['가벼운', '라이트', '산뜻한'],
+  ['드라이', '드라이한', '깔끔', '깔끔한'],
+  ['부드러운', '크리미', '실키'],
+  ['씁쓸한', '쌉싸름', '쌉싸름한', '비터'],
 ];
 
 const CHOSEONG_LIST = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
@@ -302,9 +325,89 @@ for (const group of SYNONYM_GROUPS) {
 // Sort longest-first so compound splitting matches '카베르네소비뇽' before '소비뇽'
 const SORTED_COMPOUND_KEYS = [...new Set(COMPOUND_KEYS)].sort((a, b) => b.length - a.length);
 
+function extractFlavorSearchTokens(w) {
+  const fi = typeof window !== 'undefined' ? window.FLAVOR_INDEX : null;
+  const raw = fi?.items?.[String(w.id)];
+  if (!raw) return { all: '', strong: '', tokens: new Set(), strongTokens: new Set() };
+  const pId = PROFILE_SHORT_TO_ID[raw.p] || profileKeyForItem(w);
+  const meta = fi.meta?.[pId];
+  const aromaNames = meta?.aromas || [];
+  const axisNames = meta?.axes || [];
+  const allToks = [];
+  const strongToks = [];
+  const tokenSet = new Set();
+  const strongSet = new Set();
+  const primarySet = new Set();
+  const addTok = (str, isStrong, isPrimary = false) => {
+    for (const part of String(str).split(/[·,\s/()]+/)) {
+      const n = normalizeSearchText(part);
+      if (!n) continue;
+      tokenSet.add(n);
+      if (isStrong) strongSet.add(n);
+      if (isPrimary) primarySet.add(n);
+    }
+    const full = normalizeSearchText(str);
+    if (full) {
+      tokenSet.add(full);
+      if (isStrong) strongSet.add(full);
+      if (isPrimary) primarySet.add(full);
+    }
+  };
+  if (Array.isArray(raw.a)) {
+    // Only index MAIN aromas (top 3 with intensity >= 2; fallback to top 2 if none >= 2)
+    const sortedA = [...raw.a].sort((a, b) => (b[1] || 0) - (a[1] || 0));
+    const mainA = sortedA.filter(x => (x[1] || 0) >= 2).slice(0, 3);
+    const chosen = mainA.length ? mainA : sortedA.slice(0, 2);
+    for (let i = 0; i < chosen.length; i++) {
+      const [idx, inten] = chosen[i];
+      const nm = aromaNames[idx];
+      if (!nm) continue;
+      allToks.push(nm);
+      addTok(nm, inten >= 3, i === 0);
+      if (inten >= 3) strongToks.push(nm);
+    }
+  }
+  if (Array.isArray(raw.t)) {
+    for (let i = 0; i < raw.t.length; i++) {
+      const val = Number(raw.t[i] || 0);
+      const ax = axisNames[i];
+      if (!ax || !val) continue;
+      if ((ax === '당도' || ax === '단맛') && val >= 4) { allToks.push('달콤 스위트 달달한'); addTok('달콤 스위트 달달한', true); }
+      if ((ax === '당도' || ax === '단맛') && val <= 2) { allToks.push('드라이 깔끔'); addTok('드라이 깔끔', false); }
+      if ((ax === '산도' || ax === '산미') && val >= 4) { allToks.push('상큼 산미 청량'); addTok('상큼 산미 청량', true); }
+      if ((ax === '바디' || ax === '오크·바디') && val >= 4) { allToks.push('묵직 풀바디 진한'); addTok('묵직 풀바디 진한', true); }
+      if ((ax === '바디' || ax === '오크·바디') && val <= 2) { allToks.push('가벼운 라이트 산뜻한'); addTok('가벼운 라이트 산뜻한', false); }
+      if (ax === '타닌' && val >= 4) { allToks.push('타닌 떫은'); addTok('타닌 떫은', false); }
+      if ((ax === '피트' || ax === '스모크') && val >= 3) { allToks.push('피트 스모키 훈연'); addTok('피트 스모키 훈연', true); }
+      if (ax === '스파이시' && val >= 4) { allToks.push('스파이시 알싸한'); addTok('스파이시 알싸한', false); }
+      if ((ax === '비터' || ax === '허브·비터' || ax === '쓴맛') && val >= 4) { allToks.push('비터 쌉싸름 씁쓸한'); addTok('비터 쌉싸름 씁쓸한', false); }
+      if (ax === '깔끔함' && val >= 4) { allToks.push('깔끔 드라이'); addTok('깔끔 드라이', false); }
+      if (ax === '부드러움' && val >= 4) { allToks.push('부드러운 크리미 실키'); addTok('부드러운 크리미 실키', false); }
+      if (ax === '탄산·청량' && val >= 4) { allToks.push('청량 상큼'); addTok('청량 상큼', false); }
+    }
+  }
+  if (w.pairings) {
+    allToks.push(String(w.pairings));
+    addTok(String(w.pairings), false);
+  }
+  return {
+    all: normalizeSearchText(allToks.join(' ')),
+    strong: normalizeSearchText(strongToks.join(' ')),
+    tokens: tokenSet,
+    strongTokens: strongSet,
+    primaryTokens: primarySet,
+  };
+}
+
 function indexItem(w) {
   w._sName = normalizeSearchText(w.name || '');
   w._sEn = normalizeSearchText(w.en || '');
+  const flav = extractFlavorSearchTokens(w);
+  w._sFlav = flav.all;
+  w._sStrongFlav = flav.strong;
+  w._sFlavSet = flav.tokens;
+  w._sStrongFlavSet = flav.strongTokens;
+  w._sPrimaryFlavSet = flav.primaryTokens;
   w._sNorm = normalizeSearchText([w.name, w.en, w.grapes, w.producer, w.kind, w.country, w.region].join(' '));
   w._sAcro = extractWordAcronym(w.name);
   w._sCho = extractChoseong(w.name || '');
@@ -340,10 +443,21 @@ export function compileSearchQuery(rawQuery) {
     const tok = normalizeSearchText(rawTok);
     if (!tok) continue;
 
-    // 1. Exact synonym group match
+    // 1. Exact synonym group match (or Korean sensory suffix strip: 꿀향 -> 꿀, 바닐라향 -> 바닐라, 사과맛 -> 사과)
     if (SYNONYM_LOOKUP.has(tok)) {
       clauses.push([...SYNONYM_LOOKUP.get(tok)]);
       continue;
+    }
+    const strippedSensory = tok.replace(/(향기|풍미|느낌|향|맛)$/, '');
+    if (strippedSensory && strippedSensory !== tok && strippedSensory.length >= 1) {
+      if (SYNONYM_LOOKUP.has(strippedSensory)) {
+        clauses.push([...new Set([tok, ...SYNONYM_LOOKUP.get(strippedSensory)])]);
+        continue;
+      }
+      if (strippedSensory.length >= 2) {
+        clauses.push([tok, strippedSensory]);
+        continue;
+      }
     }
 
     // 2. Space-free compound token splitting (e.g., '칠레카쇼' -> ['칠레', '카쇼'], '조니블랙' -> ['조니', '블랙'])
@@ -385,11 +499,18 @@ export function compileSearchQuery(rawQuery) {
   return clauses.length ? clauses : null;
 }
 
-function matchAlts(hay, acro, alts) {
+function matchAlts(hay, acro, alts, flavSet = null) {
+  const allowSingleCharText = alts.length === 1;
   for (let i = 0; i < alts.length; i++) {
     const t = alts[i];
-    if (hay.includes(t)) return true;
-    if (t.length >= 2 && acro && acro.includes(t)) return true;
+    if (flavSet && flavSet.has(t)) return true;
+    // Prevent 1-char expanded tokens (e.g. 꿀->쿨 from 꿀향) from false-matching substrings like 마쿨/레큘레
+    if (t.length >= 2) {
+      if (hay.includes(t)) return true;
+      if (acro && acro.includes(t)) return true;
+    } else if (allowSingleCharText && hay.includes(t)) {
+      return true;
+    }
   }
   return false;
 }
@@ -428,11 +549,20 @@ export function scoreSearchRelevance(item, rawQuery, compiled) {
     }
   }
 
+  const flavSet = item._sFlavSet || null;
+  const strongFlavSet = item._sStrongFlavSet || null;
+  const primaryFlavSet = item._sPrimaryFlavSet || null;
   for (let i = 0; i < compiled.length; i++) {
     const clause = compiled[i];
     if (Array.isArray(clause)) {
-      if (matchAlts(name, acro, clause) || (en && matchAlts(en, '', clause))) {
+      if (matchAlts(name, acro, clause, null) || (en && matchAlts(en, '', clause, null))) {
         score += 120;
+      } else if (primaryFlavSet && clause.some(t => primaryFlavSet.has(t))) {
+        score += 145;
+      } else if (strongFlavSet && clause.some(t => strongFlavSet.has(t))) {
+        score += 115;
+      } else if (flavSet && clause.some(t => flavSet.has(t))) {
+        score += 75;
       } else {
         score += 25;
       }
@@ -468,17 +598,18 @@ export function matchesCompiledQuery(item, compiled) {
   if (item._sNorm === undefined) indexItem(item);
   const hay = item._sNorm;
   const acro = item._sAcro;
+  const flavSet = item._sFlavSet || null;
   for (const clause of compiled) {
     if (clause.cho) {
       if (!item._sCho.includes(clause.cho)) return false;
       continue;
     }
     if (Array.isArray(clause)) {
-      if (!matchAlts(hay, acro, clause)) return false;
+      if (!matchAlts(hay, acro, clause, flavSet)) return false;
     } else {
       if (hay.includes(clause.whole) || (clause.whole.length >= 2 && acro && acro.includes(clause.whole))) continue;
       for (const partAlts of clause.parts) {
-        if (!matchAlts(hay, acro, partAlts)) return false;
+        if (!matchAlts(hay, acro, partAlts, flavSet)) return false;
       }
     }
   }

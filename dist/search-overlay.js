@@ -327,6 +327,33 @@ export const FAVORITE_AROMAS = [
     match: ['피트 스모크', '요오드·정로환', '스모크·화덕', '스모크·구운향', '가죽', '시가', '시가·란시오', '바다소금', '미네랄', '미네랄·청량', '미네랄·소금', '돌·자갈', '흙', '흙·어시'] },
 ];
 
+export const TASTE_INTENTS = [
+  { id: 'sweet', icon: '🍯', label: '달콤하고 부드러운 술', badge: '🍯 달콤·부드러운',
+    keywords: ['달달', '달콤', '스위트', '단맛', 'sweet'],
+    taste: { 당도: [4, 5], 단맛: [4, 5] } },
+  { id: 'crisp', icon: '🍋', label: '상큼하고 청량한 술', badge: '🍋 상큼·청량한',
+    keywords: ['상큼', '산미', '청량', '시원', '신맛', '짜릿'],
+    taste: { 산도: [4, 5], 산미: [4, 5], '탄산·청량': [4, 5], 시트러스: [4, 5] } },
+  { id: 'bold', icon: '🪵', label: '묵직하고 진한 술', badge: '🪵 묵직·풀바디',
+    keywords: ['묵직', '풀바디', '진한', '무거운', '헤비'],
+    taste: { 바디: [4, 5], '오크·바디': [4, 5], 여운: [4, 5] } },
+  { id: 'light', icon: '🍃', label: '가볍고 산뜻한 술', badge: '🍃 가볍고 산뜻한',
+    keywords: ['가벼운', '가볍', '라이트', '산뜻', '순한', '입문'],
+    taste: { 바디: [1, 2], '오크·바디': [1, 2], 알코올감: [1, 2] } },
+  { id: 'dry', icon: '🧊', label: '드라이하고 깔끔한 술', badge: '🧊 드라이·깔끔한',
+    keywords: ['드라이', '깔끔', '안단', '단맛없', '깨끗', 'dry'],
+    taste: { 당도: [1, 2], 단맛: [1, 2], 드라이: [4, 5], 깔끔함: [4, 5] } },
+  { id: 'smooth', icon: '🥛', label: '부드럽고 크리미한 술', badge: '🥛 부드러운·크리미',
+    keywords: ['부드러', '크리미', '실키', '목넘김'],
+    taste: { 부드러움: [4, 5], '크림·디저트': [4, 5] } },
+  { id: 'spicy', icon: '🌶️', label: '스파이시하고 알싸한 술', badge: '🌶️ 스파이시',
+    keywords: ['스파이시', '알싸', '매콤', '후추', '향신료'],
+    taste: { 스파이시: [4, 5], 스파이스: [4, 5] } },
+  { id: 'bitter', icon: '🌿', label: '쌉싸름하고 개성 있는 술', badge: '🌿 쌉싸름·비터',
+    keywords: ['쌉싸름', '씁쓸', '비터', '쓴맛', '약초'],
+    taste: { 비터: [4, 5], '허브·비터': [4, 5], 쓴맛: [4, 5] } },
+];
+
 export function loadRecentSearches(safeGet) {
   try {
     const raw = JSON.parse(safeGet(RECENT_SEARCH_KEY, '[]'));
@@ -371,21 +398,41 @@ export function computeBoostScore(w, boost, { getMergedFlavor, bunkerTaste, getT
   }
 
   if (boost.type === 'personal') {
+    if (boost.tasteIntent) {
+      const flav = getMergedFlavor(w, null, true);
+      if (!flav?.taste) return 0;
+      let hits = 0, total = 0;
+      for (const [ax, [lo, hi]] of Object.entries(boost.tasteIntent.taste || {})) {
+        const v = Number(flav.taste[ax]?.val || 0);
+        if (v > 0) {
+          total += 1;
+          if (v >= lo && v <= hi) hits += 1;
+        }
+      }
+      return total > 0 ? Math.round((hits / total) * 42) : 0;
+    }
     if (boost.aroma) {
       const flav = getMergedFlavor(w, null, true);
       if (!flav?.aromas?.size) return 0;
+      // Only boost when the target aroma is in the bottle's TOP 3 MAIN aromas (intensity >= 2)
+      const topMain = [...flav.aromas.entries()]
+        .sort((a, b) => (b[1].intensity || 0) - (a[1].intensity || 0))
+        .slice(0, 3);
+      const matchSet = new Set(boost.aroma.match || []);
+      let bestRank = -1;
       let maxInten = 0;
       let hitCount = 0;
-      for (const name of boost.aroma.match || []) {
-        const info = flav.aromas.get(name);
-        if (info && info.intensity > 0) {
+      for (let i = 0; i < topMain.length; i++) {
+        const [nm, info] = topMain[i];
+        if (matchSet.has(nm) && (info.intensity || 0) >= 2) {
           hitCount += 1;
+          if (bestRank < 0) bestRank = i;
           if (info.intensity > maxInten) maxInten = info.intensity;
         }
       }
-      if (maxInten === 0) return 0;
-      const base = maxInten === 3 ? 38 : maxInten === 2 ? 28 : 16;
-      return Math.min(48, base + Math.min(10, (hitCount - 1) * 5));
+      if (bestRank < 0) return 0;
+      const base = bestRank === 0 && maxInten === 3 ? 44 : maxInten === 3 ? 38 : bestRank === 0 ? 32 : 26;
+      return Math.min(48, base + Math.min(6, (hitCount - 1) * 4));
     }
     if (userTasteProfile?.totalNotes > 0) {
       const { bonus, signalCount } = getTasteBonus(w);
@@ -456,19 +503,70 @@ export function createSearchOverlay({
     const compiled = compileSearchQuery(q);
     if (!compiled) return '';
 
-    // 1. Quick matching food / drink tags
+    // 1. Detect non-naming semantic intent ("~한 술을 찾으시나요?")
     const ql = q.toLowerCase();
+    const qlBase = ql.replace(/(향기|풍미|느낌|향|맛|한|스러운|같은|어울리는|술)+$/g, '').trim() || ql;
+    const isSensoryQuery = /(향기|풍미|느낌|향|맛|달달|달콤|상큼|묵직|가벼|드라이|깔끔|부드러|스모키|피트|스파이시|쌉싸름|씁쓸|청량|시원|산미|스위트)$/.test(ql);
+    const intentSuggestions = [];
     const quickTags = [];
+
+    for (const ti of TASTE_INTENTS) {
+      if (ti.keywords.some(k => ql.includes(k) || qlBase.includes(k))) {
+        intentSuggestions.push({
+          kind: 'taste',
+          id: ti.id,
+          icon: ti.icon,
+          question: `${ti.label}을 찾으시나요?`,
+          sub: '맛 프로필이 잘 맞는 술에 우선 가점을 적용해요',
+        });
+      }
+    }
+    for (const ar of FAVORITE_AROMAS) {
+      if (
+        ar.label.toLowerCase().includes(qlBase) ||
+        ar.sub.toLowerCase().includes(qlBase) ||
+        ar.match.some(m => m.toLowerCase().includes(qlBase))
+      ) {
+        if (intentSuggestions.length < 2) {
+          intentSuggestions.push({
+            kind: 'aroma',
+            id: ar.id,
+            icon: ar.icon,
+            question: `${ar.label} 향이 풍부한 술을 찾으시나요?`,
+            sub: ar.sub,
+          });
+        }
+        quickTags.push({ kind: 'aroma', aromaId: ar.id, icon: ar.icon, label: ar.label });
+      }
+    }
     for (const maj of FOOD_TREE) {
       for (const sub of maj.subs) {
-        if (sub.label.toLowerCase().includes(ql) || maj.label.toLowerCase().includes(ql) || sub.keywords.some(k => k.includes(ql))) {
+        if (sub.label.toLowerCase().includes(qlBase) || maj.label.toLowerCase().includes(qlBase) || sub.keywords.some(k => ql.includes(k) || k.includes(qlBase))) {
+          if (intentSuggestions.length < 2) {
+            intentSuggestions.push({
+              kind: 'food',
+              id: `${maj.id}:${sub.id}`,
+              icon: sub.icon,
+              question: `${sub.label}에 잘 어울리는 술을 찾으시나요?`,
+              sub: sub.desc,
+            });
+          }
           quickTags.push({ kind: 'food', majId: maj.id, subId: sub.id, icon: sub.icon, label: sub.label });
         }
       }
     }
     for (const maj of DRINK_TREE) {
       for (const sub of maj.subs) {
-        if (sub.label.toLowerCase().includes(ql) || sub.kind.toLowerCase().includes(ql) || maj.label.toLowerCase().includes(ql)) {
+        if (sub.label.toLowerCase().includes(qlBase) || sub.kind.toLowerCase().includes(qlBase) || maj.label.toLowerCase().includes(qlBase)) {
+          if (intentSuggestions.length < 2 && !isSensoryQuery) {
+            intentSuggestions.push({
+              kind: 'drink',
+              id: `${maj.id}:${sub.kind}`,
+              icon: sub.icon,
+              question: `${sub.label} 종류를 찾으시나요?`,
+              sub: sub.desc,
+            });
+          }
           quickTags.push({ kind: 'drink', majId: maj.id, subKind: sub.kind, icon: sub.icon, label: sub.label });
         }
       }
@@ -476,48 +574,60 @@ export function createSearchOverlay({
 
     // 2. Top matching products
     const hits = [];
+    let hasStrongNameHit = false;
     for (const w of pool) {
       if (matchesCompiledQuery(w, compiled)) {
-        hits.push({ w, s: scoreSearchRelevance(w, q, compiled) });
+        const s = scoreSearchRelevance(w, q, compiled);
+        if (s >= 450) hasStrongNameHit = true;
+        hits.push({ w, s });
       }
     }
     hits.sort((a, b) => b.s - a.s || (b.w.rating || 0) - (a.w.rating || 0));
     const topHits = hits.slice(0, 7);
 
-    const tagHtml = quickTags.length
-      ? '<div class="so-ac-sec"><div class="so-sec-label">추천 바로가기</div><div class="so-ac-tags">'
-        + quickTags.slice(0, 6).map(t =>
-          t.kind === 'food'
-            ? `<button type="button" class="so-ac-pill" data-ac-food="${esc(t.majId)}:${esc(t.subId)}">${t.icon} ${esc(t.label)} 추천</button>`
-            : `<button type="button" class="so-ac-pill" data-ac-drink="${esc(t.majId)}:${esc(t.subKind)}">${t.icon} ${esc(t.label)}</button>`
-        ).join('')
-        + '</div></div>'
+    // Show at most 1 sleek 1-line "~한 술을 찾으시나요?" suggestion when query looks non-naming
+    const showIntentPrompt = intentSuggestions.length > 0 && (!hasStrongNameHit || isSensoryQuery);
+    const topIntent = showIntentPrompt ? intentSuggestions[0] : null;
+    const intentHtml = topIntent
+      ? (() => {
+          const attr = topIntent.kind === 'taste'
+            ? `data-taste-intent="${esc(topIntent.id)}"`
+            : topIntent.kind === 'aroma'
+              ? `data-aroma-pick="${esc(topIntent.id)}"`
+              : topIntent.kind === 'food'
+                ? `data-ac-food="${esc(topIntent.id)}"`
+                : `data-ac-drink="${esc(topIntent.id)}"`;
+          return `<button type="button" class="so-intent-line" ${attr}>
+            <span class="so-il-icon">${topIntent.icon}</span>
+            <span class="so-il-text"><strong>${esc(topIntent.question)}</strong></span>
+            <span class="so-il-cta">추천 보기 →</span>
+          </button>`;
+        })()
       : '';
 
     const prodHtml = topHits.length
-      ? '<div class="so-ac-sec"><div class="so-sec-label">자동완성 상품 (' + hits.length.toLocaleString() + '건)</div><div class="so-ac-list">'
-        + topHits.map(({ w }) => `
+      ? '<div class="so-ac-list">'
+        + topHits.slice(0, 6).map(({ w }) => `
           <button type="button" class="so-ac-item" data-ac-item="${esc(w.id)}">
             <span class="so-ac-thumb">${img(w)}</span>
             <span class="so-ac-info">
               <strong>${esc(w.name)}</strong>
-              <small>${esc(w.kind || '')}${w.country && w.country !== '미확인' ? ' · ' + esc(w.country) : ''}</small>
+              <small>${esc(w.kind || '')}</small>
             </span>
             <span class="so-ac-price">${money(w.price)}</span>
           </button>
         `).join('')
-        + '</div></div>'
-      : '<div class="so-ac-empty">일치하는 상품이 없어요. 엔터를 누르면 오타 보정 검색을 시도합니다.</div>';
+        + '</div>'
+      : '<div class="so-ac-empty">일치하는 상품이 없어요 · Enter로 오타 보정 검색</div>';
 
     return `
       <div class="so-ac-wrap">
-        <button type="button" class="so-ac-submit-row" data-ac-submit="1">
-          <span class="so-ac-qicon">🔍</span>
-          <span><strong>"${esc(q)}"</strong> 전체 검색 결과 보기</span>
+        ${intentHtml}
+        ${prodHtml}
+        <button type="button" class="so-ac-footer-btn" data-ac-submit="1">
+          <span><strong>"${esc(q)}"</strong> 전체 결과 보기 (${hits.length.toLocaleString()}건)</span>
           <span class="so-ac-enter">Enter ↵</span>
         </button>
-        ${tagHtml}
-        ${prodHtml}
       </div>
     `;
   }
@@ -545,16 +655,11 @@ export function createSearchOverlay({
     if (activeTab === 'food') {
       if (!selectedFoodMajor) {
         panelHtml = `
-          <div class="so-grid-head">
-            <strong>어떤 음식과 함께 드시나요?</strong>
-            <span>음식을 고르면 잘 어울리는 술에 우선 가점을 드려요</span>
-          </div>
           <div class="so-tile-grid">
             ${FOOD_TREE.map(m => `
               <button type="button" class="so-tile" data-food-major="${esc(m.id)}">
                 <span class="so-tile-icon">${m.icon}</span>
                 <span class="so-tile-name">${esc(m.label)}</span>
-                <span class="so-tile-sub">${m.subs.length}가지 메뉴</span>
               </button>
             `).join('')}
           </div>
@@ -563,17 +668,13 @@ export function createSearchOverlay({
         const maj = FOOD_TREE.find(x => x.id === selectedFoodMajor);
         panelHtml = `
           <div class="so-sub-head">
-            <button type="button" class="so-back-btn" data-food-back="1">← 음식 분류</button>
+            <button type="button" class="so-back-btn" data-food-back="1">← 전체</button>
             <strong>${maj.icon} ${esc(maj.label)}</strong>
           </div>
-          <div class="so-sub-grid">
+          <div class="so-sub-chips">
             ${maj.subs.map(s => `
-              <button type="button" class="so-sub-tile" data-food-sub="${esc(maj.id)}:${esc(s.id)}">
-                <span class="so-sub-icon">${s.icon}</span>
-                <span class="so-sub-body">
-                  <strong>${esc(s.label)}</strong>
-                  <small>${esc(s.desc)}</small>
-                </span>
+              <button type="button" class="so-chip-btn" data-food-sub="${esc(maj.id)}:${esc(s.id)}">
+                <span>${s.icon}</span><span>${esc(s.label)}</span>
               </button>
             `).join('')}
           </div>
@@ -582,16 +683,11 @@ export function createSearchOverlay({
     } else if (activeTab === 'drink') {
       if (!selectedDrinkMajor) {
         panelHtml = `
-          <div class="so-grid-head">
-            <strong>어떤 종류의 술이 끌리시나요?</strong>
-            <span>대분류를 고르면 세부 주종을 선택할 수 있어요</span>
-          </div>
           <div class="so-tile-grid">
             ${DRINK_TREE.map(m => `
               <button type="button" class="so-tile" data-drink-major="${esc(m.id)}">
                 <span class="so-tile-icon">${m.icon}</span>
                 <span class="so-tile-name">${esc(m.label)}</span>
-                <span class="so-tile-sub">${m.subs.length}가지 세부</span>
               </button>
             `).join('')}
           </div>
@@ -600,18 +696,14 @@ export function createSearchOverlay({
         const maj = DRINK_TREE.find(x => x.id === selectedDrinkMajor);
         panelHtml = `
           <div class="so-sub-head">
-            <button type="button" class="so-back-btn" data-drink-back="1">← 술 대분류</button>
+            <button type="button" class="so-back-btn" data-drink-back="1">← 전체</button>
             <strong>${maj.icon} ${esc(maj.label)}</strong>
-            <button type="button" class="so-all-major-btn" data-drink-all="${esc(maj.id)}">${esc(maj.label)} 전체 우선 추천</button>
+            <button type="button" class="so-all-major-btn" data-drink-all="${esc(maj.id)}">전체 추천</button>
           </div>
-          <div class="so-sub-grid">
+          <div class="so-sub-chips">
             ${maj.subs.map(s => `
-              <button type="button" class="so-sub-tile" data-drink-sub="${esc(maj.id)}:${esc(s.kind)}">
-                <span class="so-sub-icon">${s.icon}</span>
-                <span class="so-sub-body">
-                  <strong>${esc(s.label)}</strong>
-                  <small>${esc(s.desc)}</small>
-                </span>
+              <button type="button" class="so-chip-btn" data-drink-sub="${esc(maj.id)}:${esc(s.kind)}">
+                <span>${s.icon}</span><span>${esc(s.label)}</span>
               </button>
             `).join('')}
           </div>
@@ -621,26 +713,17 @@ export function createSearchOverlay({
       const prof = getUserTasteProfile?.();
       const hasNotes = Boolean(prof && prof.totalNotes > 0);
       panelHtml = `
-        <div class="so-grid-head">
-          <strong>좋아하는 향이 있나요?</strong>
-          <span>끌리는 향을 고르면 그 향이 풍부한 술에 우선 가점을 드려요</span>
-        </div>
         ${hasNotes ? `
-          <button type="button" class="so-personal-cta" data-personal-go="1">
-            <span class="so-pcta-icon">✨</span>
-            <span class="so-pcta-body">
-              <strong>내 시음 기록(${prof.totalNotes}건) 기반 맞춤 추천</strong>
-              <small>자주 높게 평가한 향 · 맛 · 주종에 우선 가점을 부여해요</small>
-            </span>
-            <span class="so-pcta-arrow">적용 →</span>
+          <button type="button" class="so-intent-line" data-personal-go="1">
+            <span class="so-il-icon">✨</span>
+            <span class="so-il-text"><strong>내 시음 기록(${prof.totalNotes}건) 기반 맞춤 추천</strong></span>
+            <span class="so-il-cta">적용 →</span>
           </button>
         ` : ''}
-        <div class="so-aroma-grid">
+        <div class="so-aroma-pills">
           ${FAVORITE_AROMAS.map(a => `
-            <button type="button" class="so-aroma-tile" data-aroma-pick="${esc(a.id)}">
-              <span class="so-aroma-icon">${a.icon}</span>
-              <span class="so-aroma-name">${esc(a.label)}</span>
-              <span class="so-aroma-sub">${esc(a.sub)}</span>
+            <button type="button" class="so-chip-btn" data-aroma-pick="${esc(a.id)}" title="${esc(a.sub)}">
+              <span>${a.icon}</span><span>${esc(a.label)}</span>
             </button>
           `).join('')}
         </div>
@@ -650,9 +733,9 @@ export function createSearchOverlay({
     return `
       ${recentHtml}
       <div class="so-mode-tabs" role="tablist" aria-label="추천 방식 선택">
-        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'food' ? 'is-active' : ''}" data-so-tab="food" aria-selected="${activeTab === 'food'}">🍽️ 음식 따라 추천</button>
-        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'drink' ? 'is-active' : ''}" data-so-tab="drink" aria-selected="${activeTab === 'drink'}">🍾 술 종류 기반 추천</button>
-        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'personal' ? 'is-active' : ''}" data-so-tab="personal" aria-selected="${activeTab === 'personal'}">✨ 좋아할만한 술 추천</button>
+        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'food' ? 'is-active' : ''}" data-so-tab="food" aria-selected="${activeTab === 'food'}">음식 추천</button>
+        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'drink' ? 'is-active' : ''}" data-so-tab="drink" aria-selected="${activeTab === 'drink'}">술 종류</button>
+        <button type="button" role="tab" class="so-mode-tab ${activeTab === 'personal' ? 'is-active' : ''}" data-so-tab="personal" aria-selected="${activeTab === 'personal'}">좋아하는 향</button>
       </div>
       <div class="so-panel">${panelHtml}</div>
     `;
@@ -791,6 +874,16 @@ export function createSearchOverlay({
     if (e.target.closest('[data-personal-go]')) {
       close();
       onSelectBoost({ type: 'personal', label: '✨ 내가 좋아할만한 술 추천', badge: '✨ 취향 추천' });
+      return;
+    }
+
+    const tasteBtn = e.target.closest('[data-taste-intent]');
+    if (tasteBtn) {
+      const ti = TASTE_INTENTS.find(x => x.id === tasteBtn.dataset.tasteIntent);
+      if (ti) {
+        close();
+        onSelectBoost({ type: 'personal', label: `${ti.icon} ${ti.label} 추천`, badge: ti.badge, tasteIntent: ti });
+      }
       return;
     }
 

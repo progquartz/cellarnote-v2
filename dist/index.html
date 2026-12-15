@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261215j">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261215m">
 </head>
 <body>
   <header>
@@ -87,6 +87,18 @@
       <div id="pager" class="pager"></div>
     </main>
   </div>
+
+  <dialog id="searchOverlay" class="so-dialog" aria-label="검색 및 추천">
+    <div class="so-shell">
+      <div class="so-bar">
+        <button type="button" id="soClose" class="so-nav-btn" aria-label="닫기">←</button>
+        <input id="soInput" type="search" placeholder="술 이름, 품종, 브랜드 또는 음식 검색..." autocomplete="off" aria-label="검색어 입력">
+        <button type="button" id="soClear" class="so-clear-btn" aria-label="입력 지우기" hidden>×</button>
+        <button type="button" id="soSubmit" class="so-go-btn">검색</button>
+      </div>
+      <div id="soBody" class="so-body"></div>
+    </div>
+  </dialog>
 
   <dialog id="detail" class="detail-dialog">
     <div class="ts-dialog-head detail-dialog-head">
@@ -189,7 +201,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261215l"></script>
-  <script defer src="interactive.js?v=20261215j"></script>
+  <script type="module" src="app.js?v=20261215m"></script>
+  <script defer src="interactive.js?v=20261215m"></script>
 </body>
 </html>

@@ -183,11 +183,12 @@
         searchClearBtn.title = '검색어 지우기 (Esc)';
         searchClearBtn.textContent = '×';
         searchClearBtn.hidden = true;
-        searchClearBtn.addEventListener('click', () => {
+        searchClearBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          delete searchInput.dataset.recBoost;
           searchInput.value = '';
           dispatchInput(searchInput);
           syncSearchState();
-          searchInput.focus();
         });
         searchWrap.appendChild(searchClearBtn);
       }
@@ -806,8 +807,12 @@
 
       if (e.key === '/' && !inInput && !document.querySelector('dialog[open]')) {
         e.preventDefault();
-        searchInput?.focus();
-        searchInput?.select();
+        if (typeof window.__CELLAR_OPEN_SEARCH__ === 'function') {
+          window.__CELLAR_OPEN_SEARCH__();
+        } else {
+          searchInput?.focus();
+          searchInput?.select();
+        }
         return;
       }
 

@@ -35,6 +35,7 @@ import {
  toggleWishlistItem,
 } from './insights.js?v=20261215a';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
+import {computeBoostScore,createSearchOverlay} from './search-overlay.js?v=20261215m';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -187,6 +188,7 @@ async function loadNotesSafe(){
  }
 }
 let notes=await loadNotesSafe(),category='all',tab='all',saleOnly=false,excludeStoreOnly=true,page=0,maxPage=1,visibleCount=pageSize,renderedCount=0,lastRenderCtx=null,list=[],active,historyMap,preferences;
+let activeRecBoost=null,boostScoreMap=new Map();
 let isRestoringPopState=false,pendingDeepLinkWineId='',pendingDeepLinkType='';
 const RECENT_KEY='cellarnote-recent-v1', RECENT_MAX=8;
 function getRecentIds(){
@@ -267,7 +269,7 @@ function buildAppUrl(extraWineId){
  const p=new URLSearchParams();
  if(category&&category!=='all')p.set('cat',category);
  if(tab&&tab!=='all')p.set('tab',tab);
- const q=$('#search')?.value.trim()||'';
+ const q=$('#search')?.dataset.recBoost?'':($('#search')?.value.trim()||'');
  if(q)p.set('q',q);
  const tp=$('#type')?.value||'';
  if(tp)p.set('type',tp);
@@ -951,7 +953,9 @@ function renderCardHtml(w,absIdx,ctx){
   :'<span class="card-radar-btn is-static">'+esc(kindChipLabel)+'</span>';
  const volBadge=specialVolumeBadge(w);
  const volBadgeHtml=volBadge?'<span class="vol-pill is-'+volBadge.kind+'" title="용량 '+volBadge.vol+'ml">'+esc(volBadge.label)+'</span>':'';
- const badgesRow=(myBadgeHtml||tasteMatchHtml)?'<span class="card-badge-row">'+myBadgeHtml+tasteMatchHtml+'</span>':'';
+ const boostVal=activeRecBoost?(boostScoreMap.get(String(w.id))||0):0;
+ const boostBadgeHtml=activeRecBoost&&boostVal>=22?'<span class="card-boost-tag">'+esc(activeRecBoost.badge)+'</span>':'';
+ const badgesRow=(boostBadgeHtml||myBadgeHtml||tasteMatchHtml)?'<span class="card-badge-row">'+boostBadgeHtml+myBadgeHtml+tasteMatchHtml+'</span>':'';
  return '<div class="card'+(radarSvgHtml?' has-radar':'')+'" data-i="'+absIdx+'" data-tone="'+kindToneKey(w)+'" tabindex="0" role="button">'
   +'<span class="photo">'
    +img(w)
@@ -1013,7 +1017,7 @@ function render(){
  const kinds=[...new Set(base.map(w=>w.kind).filter(Boolean))].sort();
  $('#type').innerHTML='<option value="">전체 종류</option>'+kinds.map(k=>'<option>'+esc(k)+'</option>').join('');$('#type').value=kinds.includes(type)?type:'';
  const inventory=$('#stock').value;
- const rawSearchText=$('#search').value;
+ const rawSearchText=$('#search').dataset.recBoost?'':$('#search').value;
  const compiledQuery=compileSearchQuery(rawSearchText);
  syncSearchSortMode(Boolean(compiledQuery));
  const isStoreOnlyItem=w=>w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup;
@@ -1057,8 +1061,18 @@ function render(){
   exStoreBtn.setAttribute('aria-pressed',String(excludeStoreOnly));
  }
  list=saleOnly?preSaleList.filter(w=>w.discountPct>=1):preSaleList;
+ boostScoreMap=new Map();
+ if(activeRecBoost){
+  const boostCtx={getMergedFlavor,bunkerTaste,getTasteBonus,userTasteProfile};
+  for(const w of list){
+   const bs=computeBoostScore(w,activeRecBoost,boostCtx);
+   if(bs>0)boostScoreMap.set(String(w.id),bs);
+  }
+ }
  const order=$('#sort').value;
  list.sort((a,b)=>{
+  const bA=activeRecBoost?(boostScoreMap.get(String(a.id))||0):0;
+  const bB=activeRecBoost?(boostScoreMap.get(String(b.id))||0):0;
   if(order==='match'&&hasFlavorFilter){
    const sa=lastMatchMap.get(String(a.id))?.score||0;
    const sb=lastMatchMap.get(String(b.id))?.score||0;
@@ -1074,7 +1088,7 @@ function render(){
     const sb=relevanceMap.get(String(b.id))??0;
     if(sb!==sa)return sb-sa;
    }
-   return rec(b)-rec(a);
+   return (rec(b)+bB)-(rec(a)+bA);
   }
   if(usedFuzzy&&order==='recommend'&&fuzzyRankMap){
    const ra=fuzzyRankMap.get(String(a.id))??99999;
@@ -1086,9 +1100,15 @@ function render(){
    const bb=getTasteBonus(b);
    if(bb.bonus!==ba.bonus)return bb.bonus-ba.bonus;
    if(bb.signalCount!==ba.signalCount)return bb.signalCount-ba.signalCount;
-   return rec(b)-rec(a);
+   return (rec(b)+bB)-(rec(a)+bA);
   }
-  return order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a);
+  if(order==='price'){
+   if(activeRecBoost&&(bA>=20)!==(bB>=20))return bB>=20?1:-1;
+   return (a.price||Infinity)-(b.price||Infinity);
+  }
+  if(order==='rating')return (ratingSortVal(b)+bB*0.12)-(ratingSortVal(a)+bA*0.12);
+  if(order==='value')return ((value(b)??-999)+bB*0.65)-((value(a)??-999)+bA*0.65);
+  return (rec(b)+bB)-(rec(a)+bA);
  });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
  const chDesc=tab==='all'?'보틀벙커 · 데일리샷 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':tab==='dailyshot'?'데일리샷 전국픽업 · 택배':'데일리샷 특정 매장 직접 방문';
@@ -1239,15 +1259,60 @@ $('#sidebar').onclick=e=>{
  render();
  syncAppHistory({push:true});
 };
-$('#search').addEventListener('focus',()=>{if(!$('#search').value.trim())openSearchPopover()});
-$('#search').addEventListener('click',()=>{if(!$('#search').value.trim())openSearchPopover()});
+const searchOverlay=createSearchOverlay({
+ dialogEl:$('#searchOverlay'),
+ getPool:()=>{
+  const isPersonal=category==='journal'||category==='wishlist';
+  const catAll=getCategoryPool(category);
+  const base=isPersonal?catAll:filterByChannel(catAll,tab);
+  const isStoreOnly=w=>w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup;
+  return excludeStoreOnly?base.filter(w=>!isStoreOnly(w)):base;
+ },
+ img,
+ money,
+ compileSearchQuery,
+ matchesCompiledQuery,
+ scoreSearchRelevance,
+ safeGet,
+ safeSet,
+ getUserTasteProfile:()=>userTasteProfile,
+ onSelectQuery:q=>{
+  activeRecBoost=null;
+  delete $('#search').dataset.recBoost;
+  $('#search').value=q;
+  $('#search').dispatchEvent(new Event('input',{bubbles:true}));
+  page=0;visibleCount=pageSize;
+  render();
+ },
+ onSelectProduct:id=>{
+  const w=byId.get(String(id));
+  if(w)openWine(w);
+ },
+ onSelectBoost:boost=>{
+  activeRecBoost=boost;
+  $('#search').dataset.recBoost='1';
+  $('#search').value=boost.label;
+  $('#search').dispatchEvent(new Event('input',{bubbles:true}));
+  page=0;visibleCount=pageSize;
+  render();
+  showToast(boost.label+' 가점이 적용되었어요 · × 버튼으로 해제할 수 있어요',{type:'info',duration:2800});
+ },
+});
+$('#search').addEventListener('click',e=>{
+ e.preventDefault();
+ $('#search').blur();
+ searchOverlay.open($('#search').dataset.recBoost?'':$('#search').value);
+});
 $('#search').addEventListener('input',()=>{
- if($('#search').value.trim())closeSearchPopover();
- else openSearchPopover();
+ if(!$('#search').value.trim()){
+  activeRecBoost=null;
+  delete $('#search').dataset.recBoost;
+ }else if($('#search').dataset.recBoost&&$('#search').value!==activeRecBoost?.label){
+  activeRecBoost=null;
+  delete $('#search').dataset.recBoost;
+ }
 });
-$('#search').addEventListener('keydown',e=>{
- if(e.key==='Escape'||e.key==='Enter')closeSearchPopover();
-});
+window.__CELLAR_OPEN_SEARCH__=()=>searchOverlay.open($('#search').dataset.recBoost?'':$('#search').value);
 $('#searchPopover').onclick=e=>{
  const tile=e.target.closest('[data-pop-kind]');
  if(!tile)return;
@@ -2036,7 +2101,7 @@ $('#cloud').onsubmit=async e=>{
  }
 };
 // ─── Browser Back Button (History API) Guard for Modals & State ───
-const MODAL_DIALOG_IDS=['detail','tastingDialog','flavorDialog','compareDialog','sync','shareDialog'];
+const MODAL_DIALOG_IDS=['searchOverlay','detail','tastingDialog','flavorDialog','compareDialog','sync','shareDialog'];
 for(const mid of MODAL_DIALOG_IDS){
  const dlg=document.getElementById(mid);
  if(!dlg)continue;
@@ -2067,7 +2132,7 @@ window.addEventListener('popstate',e=>{
   const targetModal=st.modal||'';
   const targetWineId=st.wine||(new URLSearchParams(location.search).get('wine')||'');
   // Close any open secondary modals that don't match targetModal
-  for(const mid of ['shareDialog','tastingDialog','flavorDialog','compareDialog','sync']){
+  for(const mid of ['shareDialog','tastingDialog','flavorDialog','compareDialog','sync','searchOverlay']){
    const dlg=document.getElementById(mid);
    if(dlg?.open&&targetModal!==mid)dlg.close();
   }

@@ -50,11 +50,13 @@ CREATE TABLE IF NOT EXISTS dailyshot_items (
     thumbnail_image TEXT,
     tags_json TEXT,
     raw_json TEXT,
+    seller_id INTEGER,
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ds_top_product ON dailyshot_items(top_product_id);
 CREATE INDEX IF NOT EXISTS idx_ds_category ON dailyshot_items(category, subcategory);
 CREATE INDEX IF NOT EXISTS idx_ds_status_price ON dailyshot_items(status, price);
+CREATE INDEX IF NOT EXISTS idx_ds_seller ON dailyshot_items(seller_id);
 """
 
 UPSERT_SQL = """
@@ -63,13 +65,13 @@ INSERT INTO dailyshot_items (
     category, subcategory, service_type, expose_service, status,
     stock, price, benefit_price, discount_percent, price_usd,
     vivino_score, review_rate, review_count, sales_count,
-    volume_text, thumbnail_image, tags_json, raw_json, updated_at
+    volume_text, thumbnail_image, tags_json, raw_json, seller_id, updated_at
 ) VALUES (
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?, ?,
     ?, ?, ?, ?,
-    ?, ?, ?, ?, ?
+    ?, ?, ?, ?, ?, ?
 )
 ON CONFLICT(id) DO UPDATE SET
     top_product_id=excluded.top_product_id,
@@ -94,6 +96,7 @@ ON CONFLICT(id) DO UPDATE SET
     thumbnail_image=excluded.thumbnail_image,
     tags_json=excluded.tags_json,
     raw_json=excluded.raw_json,
+    seller_id=excluded.seller_id,
     updated_at=excluded.updated_at
 """
 
@@ -152,6 +155,7 @@ def row_from_item(item, ts):
         item.get('thumbnail_image'),
         tags_json,
         raw_json,
+        item.get('seller_id'),
         ts,
     )
 

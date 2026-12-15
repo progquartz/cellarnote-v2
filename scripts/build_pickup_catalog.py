@@ -168,12 +168,22 @@ def tokenize_core(text):
     return core or toks
 
 
-def ds_pickup_label(service_type):
-    if service_type == 3:
+NATIONWIDE_SERVICE_TYPES = {0, 7, 10}
+STORE_SERVICE_TYPES = {1, 2, 9}
+DELIVERY_SERVICE_TYPES = {3}
+
+
+def ds_pickup_label(service_type, store_region=''):
+    if service_type in DELIVERY_SERVICE_TYPES:
         return '데일리샷 택배', 'delivery'
+    if service_type in NATIONWIDE_SERVICE_TYPES:
+        return '데일리샷 전국픽업', 'nationwide'
+    if service_type in STORE_SERVICE_TYPES:
+        lbl = f'매장 방문 필요 ({store_region})' if store_region else '매장 방문 필요'
+        return lbl, 'store'
     if service_type == 6:
         return '데일리샷 직구', 'overseas'
-    return '데일리샷 픽업', 'pickup'
+    return '데일리샷 픽업', 'nationwide'
 
 
 def calc_ds_base_price(price, discount_pct):
@@ -243,14 +253,25 @@ def main():
         pass
     print(f'[Build] Dailyshot taste profiles available: {len(ds_tastes):,}')
 
-    # 2. Load & group Dailyshot domestic items by top_product_id
+    # Load seller short_region map for direct store-pickup items
+    seller_regions = {}
+    try:
+        for sid, sreg in conn.execute("SELECT seller_id, short_region FROM dailyshot_sellers WHERE status='ok' AND COALESCE(short_region, '') != ''"):
+            seller_regions[int(sid)] = str(sreg)
+    except sqlite3.OperationalError:
+        pass
+    print(f'[Build] Dailyshot store regions loaded: {len(seller_regions):,} sellers')
+
+    # 2. Load & group Dailyshot domestic items by top_product_id (tracking nationwide/delivery AND store separately)
     ds_groups = {}
+    ds_nationwide = {}
+    ds_store = {}
     rows = conn.execute("""
         SELECT id, top_product_id, top_product_name, name, en_name,
                category, subcategory, service_type, status, stock,
                price, benefit_price, discount_percent, price_usd,
                vivino_score, review_rate, review_count, sales_count,
-               volume_text, thumbnail_image, tags_json
+               volume_text, thumbnail_image, tags_json, seller_id
         FROM dailyshot_items
         WHERE price > 0 AND COALESCE(price_usd, 0) = 0
     """).fetchall()
@@ -260,7 +281,7 @@ def main():
          ds_cat, ds_sub, st, status, stock_qty,
          price, benefit_price, disc_pct, price_usd,
          vivino, rev_rate, rev_cnt, sales_cnt,
-         vol_txt, img, tags_json) = r
+         vol_txt, img, tags_json, seller_id) = r
 
         if st not in DOMESTIC_SERVICE_TYPES:
             continue
@@ -275,6 +296,7 @@ def main():
         base_price = calc_ds_base_price(int(price), int(disc_pct or 0))
         if eff_price < price and base_price <= eff_price:
             base_price = int(price)
+        s_region = seller_regions.get(int(seller_id), '') if (seller_id and st in STORE_SERVICE_TYPES) else ''
 
         cand = {
             'id': ds_id,
@@ -285,6 +307,7 @@ def main():
             'ds_cat': ds_cat,
             'ds_sub': ds_sub or '',
             'service_type': st,
+            'store_region': s_region,
             'in_stock': in_stock,
             'stock_status': 'in' if in_stock else 'out',
             'price': eff_price,
@@ -300,15 +323,21 @@ def main():
             'is_pkg': is_package_text(name),
         }
 
+        def cand_rank(c):
+            return (0 if c['in_stock'] else 1, 1 if c['is_pkg'] else 0, c['price'])
+
         prev = ds_groups.get(key)
-        if prev is None:
+        if prev is None or cand_rank(cand) < cand_rank(prev):
             ds_groups[key] = cand
-        else:
-            # Prefer in-stock > non-package > lowest price
-            prev_rank = (0 if prev['in_stock'] else 1, 1 if prev['is_pkg'] else 0, prev['price'])
-            cand_rank = (0 if cand['in_stock'] else 1, 1 if cand['is_pkg'] else 0, cand['price'])
-            if cand_rank < prev_rank:
-                ds_groups[key] = cand
+
+        if st in NATIONWIDE_SERVICE_TYPES or st in DELIVERY_SERVICE_TYPES:
+            pn = ds_nationwide.get(key)
+            if pn is None or cand_rank(cand) < cand_rank(pn):
+                ds_nationwide[key] = cand
+        elif st in STORE_SERVICE_TYPES:
+            ps = ds_store.get(key)
+            if ps is None or cand_rank(cand) < cand_rank(ps):
+                ds_store[key] = cand
 
     print(f'[Build] Dailyshot domestic unique top_product_id groups: {len(ds_groups):,}')
 
@@ -434,17 +463,30 @@ def main():
                 break
 
         if matched_g is not None:
-            matched_ds_top_ids.add(matched_g['top_id'])
-            ds_lbl, ds_ptype = ds_pickup_label(matched_g['service_type'])
-            item_offers.append([
-                ds_lbl,
-                matched_g['price'],
-                matched_g['base_price'],
-                matched_g['stock_status'],
-                matched_g['url'],
-                'dailyshot',
-            ])
-            link_rows.append((f"ds-{matched_g['top_id']}", wid, match_method, match_score, ts))
+            mtid = matched_g['top_id']
+            matched_ds_top_ids.add(mtid)
+            nw = ds_nationwide.get(mtid)
+            st_c = ds_store.get(mtid)
+            added_any = False
+            if nw and nw['in_stock'] and price_ratio_ok(cur_p, nw['price']):
+                nw_lbl, _ = ds_pickup_label(nw['service_type'])
+                item_offers.append([nw_lbl, nw['price'], nw['base_price'], nw['stock_status'], nw['url'], 'dailyshot'])
+                added_any = True
+            if st_c and st_c['in_stock'] and price_ratio_ok(cur_p, st_c['price']):
+                st_lbl, _ = ds_pickup_label(st_c['service_type'], st_c['store_region'])
+                item_offers.append([st_lbl, st_c['price'], st_c['base_price'], st_c['stock_status'], st_c['url'], 'dailyshot-store'])
+                added_any = True
+            if not added_any:
+                ds_lbl, ds_ptype = ds_pickup_label(matched_g['service_type'], matched_g['store_region'])
+                item_offers.append([
+                    ds_lbl,
+                    matched_g['price'],
+                    matched_g['base_price'],
+                    matched_g['stock_status'],
+                    matched_g['url'],
+                    'dailyshot-store' if ds_ptype == 'store' else 'dailyshot',
+                ])
+            link_rows.append((f"ds-{mtid}", wid, match_method, match_score, ts))
 
         sorted_offers = sort_offers(item_offers)
         if len(sorted_offers) >= 2:
@@ -461,7 +503,13 @@ def main():
             continue
 
         cat = g['category']
-        ds_lbl, ds_ptype = ds_pickup_label(g['service_type'])
+        nw = ds_nationwide.get(top_id)
+        st_c = ds_store.get(top_id)
+        has_nw = bool(nw and nw['in_stock'])
+        has_st = bool(st_c and st_c['in_stock'])
+        # Primary display prefers nationwide/delivery if available, else store-direct
+        primary = nw if has_nw else (st_c if has_st else g)
+        ds_lbl, ds_ptype = ds_pickup_label(primary['service_type'], primary['store_region'])
         is_wine = (cat == 'wine')
         rating = g['vivino'] if (is_wine and g['vivino']) else g['review_rate']
         rating_src = 'Vivino' if (is_wine and g['vivino']) else ('데일리샷' if g['review_rate'] else None)
@@ -475,14 +523,27 @@ def main():
             'en': g['en_name'] or None,
             'kind': g['kind'],
             'img': g['img'],
-            'url': g['url'],
-            'price': g['price'],
+            'url': primary['url'],
+            'price': primary['price'],
             'pickupLabel': ds_lbl,
             'pickupType': ds_ptype,
         }
-        if g['base_price'] > g['price'] and g['discount_pct'] >= 1:
-            item['basePrice'] = g['base_price']
-            item['discountPct'] = g['discount_pct']
+        if has_st and st_c['store_region']:
+            item['storeRegion'] = st_c['store_region']
+        elif primary['store_region']:
+            item['storeRegion'] = primary['store_region']
+        if has_nw and has_st:
+            item['hasBothPickup'] = 1
+            nw_lbl, _ = ds_pickup_label(nw['service_type'])
+            st_lbl, _ = ds_pickup_label(st_c['service_type'], st_c['store_region'])
+            dual_offers = sort_offers([
+                [nw_lbl, nw['price'], nw['base_price'], nw['stock_status'], nw['url'], 'dailyshot'],
+                [st_lbl, st_c['price'], st_c['base_price'], st_c['stock_status'], st_c['url'], 'dailyshot-store'],
+            ])
+            offers_map[item['id']] = dual_offers
+        if primary['base_price'] > primary['price'] and primary['discount_pct'] >= 1:
+            item['basePrice'] = primary['base_price']
+            item['discountPct'] = primary['discount_pct']
         if rating and rating > 0:
             item['rating'] = round(rating, 2)
             item['ratingCount'] = g['review_count']

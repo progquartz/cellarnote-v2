@@ -481,7 +481,7 @@
 
       const rowSecondary = document.createElement('div');
       rowSecondary.className = 'sp-filter-row-secondary';
-      [typeSelect, stockSelect, budgetSelect, sortSelect, saleBtn, document.getElementById('flavorFilterBtn')].forEach(el => {
+      [typeSelect, stockSelect, budgetSelect, sortSelect, saleBtn, document.getElementById('excludeStore'), document.getElementById('flavorFilterBtn')].forEach(el => {
         if (el) rowSecondary.appendChild(el);
       });
 

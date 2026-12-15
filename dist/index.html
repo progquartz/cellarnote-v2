@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261215h">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261215j">
 </head>
 <body>
   <header>
@@ -32,7 +32,8 @@
         <button data-tab="all">모두 보기</button>
         <button data-tab="official">보틀벙커</button>
         <button data-tab="jamsil">잠실점</button>
-        <button data-tab="dailyshot">데일리샷</button>
+        <button data-tab="dailyshot">데일리샷 · 전국</button>
+        <button data-tab="dailyshot-store">데일리샷 · 매장 방문 필요</button>
       </nav>
       <section class="filters">
         <div class="search-wrap" id="searchWrap">
@@ -64,6 +65,7 @@
           <option value="price">가격 낮은 순</option>
         </select>
         <button type="button" id="saleOnly" class="sale-toggle" aria-pressed="false">지금 할인 중</button>
+        <button type="button" id="excludeStore" class="sale-toggle exclude-store-toggle active" aria-pressed="true" title="특정 매장 직접 방문이 필요한 상품을 목록에서 숨깁니다">매장 방문 제외</button>
         <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향 · 맛으로 고르기</button>
       </section>
       <div id="activeFlavorBar" class="active-flavor-bar" hidden></div>
@@ -187,7 +189,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261215h"></script></script></script></script>
-  <script defer src="interactive.js?v=20261215c"></script>
+  <script type="module" src="app.js?v=20261215l"></script>
+  <script defer src="interactive.js?v=20261215j"></script>
 </body>
 </html>

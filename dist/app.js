@@ -186,7 +186,7 @@ async function loadNotesSafe(){
   return [];
  }
 }
-let notes=await loadNotesSafe(),category='all',tab='all',saleOnly=false,page=0,maxPage=1,visibleCount=pageSize,renderedCount=0,lastRenderCtx=null,list=[],active,historyMap,preferences;
+let notes=await loadNotesSafe(),category='all',tab='all',saleOnly=false,excludeStoreOnly=true,page=0,maxPage=1,visibleCount=pageSize,renderedCount=0,lastRenderCtx=null,list=[],active,historyMap,preferences;
 let isRestoringPopState=false,pendingDeepLinkWineId='',pendingDeepLinkType='';
 const RECENT_KEY='cellarnote-recent-v1', RECENT_MAX=8;
 function getRecentIds(){
@@ -276,6 +276,7 @@ function buildAppUrl(extraWineId){
  const st=$('#sort')?.value||'recommend';
  if(st&&st!=='recommend'&&st!=='relevance')p.set('sort',st);
  if(saleOnly)p.set('sale','1');
+ if(!excludeStoreOnly)p.set('store','1');
  const wid=extraWineId!==undefined?extraWineId:($('#detail')?.open&&active?String(active.id):'');
  if(wid)p.set('wine',wid);
  const qs=p.toString();
@@ -293,6 +294,7 @@ function currentHistoryState(modalId='',wineId=''){
   budget:$('#budget')?.value||'',
   sort:$('#sort')?.value||'recommend',
   sale:saleOnly,
+  nostore:excludeStoreOnly,
  };
 }
 function syncAppHistory({push=false,modal='',wine=''}={}){
@@ -309,7 +311,7 @@ function restoreInitialUrlState(){
  const cat=p.get('cat');
  if(cat&&(cat==='journal'||cat==='wishlist'||CATEGORIES.some(c=>c.id===cat)))category=cat;
  const tb=p.get('tab');
- if(tb&&['all','official','jamsil','dailyshot'].includes(tb))tab=tb;
+ if(tb&&['all','official','jamsil','dailyshot','dailyshot-store'].includes(tb))tab=tb;
  const q=p.get('q');
  if(q&&$('#search'))$('#search').value=q;
  const tp=p.get('type');
@@ -326,6 +328,9 @@ function restoreInitialUrlState(){
  const st=p.get('sort');
  if(st&&$('#sort')&&[...$('#sort').options].some(o=>o.value===st))$('#sort').value=st;
  if(p.get('sale')==='1')saleOnly=true;
+ if(p.get('store')==='1')excludeStoreOnly=false;
+ else if(p.get('nostore')==='1')excludeStoreOnly=true;
+ if(tab==='dailyshot-store')excludeStoreOnly=false;
  const wid=p.get('wine');
  if(wid)pendingDeepLinkWineId=wid;
  try{history.replaceState(currentHistoryState('',wid||''),'',buildAppUrl(wid||''))}catch{}
@@ -473,7 +478,18 @@ function closeSearchPopover(){
 function filterByChannel(arr,ch){
  if(ch==='official')return arr.filter(w=>w.source==='official'||w.offers?.some(o=>o[5]==='bottlebunker'));
  if(ch==='jamsil')return arr.filter(w=>w.source==='jamsil'||w.offers?.some(o=>o[5]==='jamsil'));
- if(ch==='dailyshot')return arr.filter(w=>w.source==='dailyshot'||w.offers?.some(o=>o[5]==='dailyshot'));
+ if(ch==='dailyshot'){
+  return arr.filter(w=>
+   (w.source==='dailyshot'&&(w.pickupType==='nationwide'||w.pickupType==='delivery'||w.hasBothPickup))
+   ||w.offers?.some(o=>o[5]==='dailyshot')
+  );
+ }
+ if(ch==='dailyshot-store'){
+  return arr.filter(w=>
+   (w.source==='dailyshot'&&(w.pickupType==='store'||w.hasBothPickup))
+   ||w.offers?.some(o=>o[5]==='dailyshot-store')
+  );
+ }
  return arr.filter(w=>w.source!=='jamsil');
 }
 function getCategoryPool(cat){
@@ -597,9 +613,31 @@ function liquorValueScore(w,ep){
  const adj=(rc*Number(w.rating)+50*exp)/(rc+50);
  return Math.round(100+25*(adj-exp)/cfg[2]);
 }
+const VIVINO_RATING_KNOTS=[[3.800,10],[4.000,50],[4.298,90],[4.454,95],[4.600,99],[4.788,100]];
+const DAILYSHOT_RATING_KNOTS=[[4.640,10],[4.707,50],[4.781,90],[4.817,95],[4.878,99],[4.969,100]];
+function piecewiseNorm(x,knots){
+ if(x<=knots[0][0]){
+  const [x0,y0]=knots[0],[x1,y1]=knots[1];
+  return Math.max(0,y0-(y1-y0)*(x0-x)/(x1-x0)*0.5);
+ }
+ for(let i=0;i<knots.length-1;i++){
+  const [x0,y0]=knots[i],[x1,y1]=knots[i+1];
+  if(x<=x1)return y0+(y1-y0)*(x-x0)/(x1-x0);
+ }
+ const [x0,y0]=knots[knots.length-2],[x1,y1]=knots[knots.length-1];
+ return y1+(y1-y0)*(x-x1)/(x1-x0)*0.5;
+}
 function ratingSortVal(w){
  if(!(w.rating>0))return 0;
- return w.itemTp==='LIQUOR'?adjustedLiquorRating(w.rating,w.ratingCount):Number(w.rating);
+ const r=Number(w.rating);
+ const rc=Math.max(0,Number(w.ratingCount)||0);
+ const srcKey=ratingSourceKey(w);
+ if(srcKey==='dailyshot'){
+  const adj=(rc*r+40*4.70)/(rc+40);
+  return piecewiseNorm(adj,DAILYSHOT_RATING_KNOTS);
+ }
+ const adj=(rc*r+25*4.00)/(rc+25);
+ return piecewiseNorm(adj,VIVINO_RATING_KNOTS);
 }
 function parseVolumeMl(w){
  const directVol=Number(w.vol);
@@ -867,8 +905,25 @@ function renderCardHtml(w,absIdx,ctx){
   :'';
  const valScore=value(w);
  const stCode=stock(w)[0];
- const stShort=stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인';
- const botMetaHtml='<span class="card-meta-row"><span class="stock-dot is-'+stCode+'"><i></i>'+stShort+'</span>'+(valScore!=null?'<span class="card-val-score">가성비 <b>'+valScore+'</b></span>':'')+'</span>';
+ const bestOff=w.offers?.[0];
+ const isStoreBest=!excludeStoreOnly&&(tab==='dailyshot-store'
+  ||(w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup)
+  ||(bestOff&&bestOff[5]==='dailyshot-store'));
+ let storeReg=w.storeRegion||'';
+ if(!storeReg&&bestOff&&bestOff[5]==='dailyshot-store'){
+  const m=String(bestOff[0]||'').match(/\(([^)]+)\)/);
+  if(m)storeReg=m[1];
+ }
+ if(!storeReg&&tab==='dailyshot-store'&&w.offers){
+  const so=w.offers.find(o=>o[5]==='dailyshot-store');
+  const m=so&&String(so[0]||'').match(/\(([^)]+)\)/);
+  if(m)storeReg=m[1];
+ }
+ const stShort=isStoreBest
+  ?(storeReg?'매장 방문 필요 · '+storeReg:'매장 방문 필요')
+  :(w.source==='dailyshot'?(w.pickupType==='delivery'?'택배배송':'전국픽업'):(stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인'));
+ const stClass=isStoreBest?'is-store':('is-'+stCode);
+ const botMetaHtml='<span class="card-meta-row"><span class="stock-dot '+stClass+'"><i></i>'+esc(stShort)+'</span>'+(valScore!=null?'<span class="card-val-score">가성비 <b>'+valScore+'</b></span>':'')+'</span>';
  const multiTag=w.offerCount>=2?'<span class="card-offer-cnt">'+w.offerCount+'곳 비교</span>':'';
  const lowPrefix=w.offerCount>=2?'<span class="card-low-tag">최저</span> ':'';
  const priceHtml=w.discountPct>=1
@@ -961,7 +1016,8 @@ function render(){
  const rawSearchText=$('#search').value;
  const compiledQuery=compileSearchQuery(rawSearchText);
  syncSearchSortMode(Boolean(compiledQuery));
- const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&matchesBudget(w.price,budgetVal));
+ const isStoreOnlyItem=w=>w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup;
+ const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&(!$('#type').value||w.kind===$('#type').value)&&matchesBudget(w.price,budgetVal)&&(!excludeStoreOnly||!isStoreOnlyItem(w)));
  let filteredBase=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
  let usedFuzzy=false;
  let fuzzyRankMap=null;
@@ -994,6 +1050,11 @@ function render(){
   saleBtn.textContent=saleCount?'할인 중 ('+saleCount.toLocaleString()+')':'할인 중';
   saleBtn.classList.toggle('active',saleOnly);
   saleBtn.setAttribute('aria-pressed',String(saleOnly));
+ }
+ const exStoreBtn=$('#excludeStore');
+ if(exStoreBtn){
+  exStoreBtn.classList.toggle('active',excludeStoreOnly);
+  exStoreBtn.setAttribute('aria-pressed',String(excludeStoreOnly));
  }
  list=saleOnly?preSaleList.filter(w=>w.discountPct>=1):preSaleList;
  const order=$('#sort').value;
@@ -1030,7 +1091,7 @@ function render(){
   return order==='price'?(a.price||Infinity)-(b.price||Infinity):order==='rating'?ratingSortVal(b)-ratingSortVal(a):order==='value'?(value(b)??-999)-(value(a)??-999):rec(b)-rec(a);
  });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
- const chDesc=tab==='all'?'보틀벙커 · 데일리샷 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':'데일리샷 픽업 · 택배';
+ const chDesc=tab==='all'?'보틀벙커 · 데일리샷 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':tab==='dailyshot'?'데일리샷 전국픽업 · 택배':'데일리샷 특정 매장 직접 방문';
  const desc=isJournal?'내가 마신 술':isWishlist?'마셔보고 싶은 술':isAll?chDesc:((catMeta?catMeta.label+' · ':'')+chDesc);
  const ratedCount=list.filter(w=>w.rating>0).length;
  const loadTag=!dbLoadState.done?'<span class="sp-db-loading"><i class="sp-db-spinner"></i>셀러 불러오는 중 ('+dbLoadState.wave+'/'+dbLoadState.totalWaves+')</span> ':'';
@@ -1115,7 +1176,7 @@ function render(){
    // Wave 2: Bottle Bunker wines + multi-channel offers + wine tastes
    await Promise.all([
     loadScriptAsync('catalog.js'),
-    loadScriptAsync('offers.js?v=20261214b'),
+    loadScriptAsync('offers.js?v=20261215j'),
     loadScriptAsync('taste.js?v=20261207c'),
    ]);
    refreshExistingHydration();
@@ -1128,8 +1189,8 @@ function render(){
 
    // Wave 3: Dailyshot full catalog + 11-profile full flavor index
    await Promise.all([
-    loadScriptAsync('dailyshot_catalog.js?v=20261214b'),
-    loadScriptAsync('flavor_index.js?v=20261215a'),
+    loadScriptAsync('dailyshot_catalog.js?v=20261215j'),
+    loadScriptAsync('flavor_index.js?v=20261215i'),
    ]);
    ingestCatalogItems(window.DAILYSHOT_CATALOG);
    prepareSearchIndex(data);
@@ -1314,7 +1375,13 @@ $('#grid').onkeydown=e=>{
   openWine(list[Number(e.target.dataset.i)]);
  }
 };
-$('#sourceTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;page=0;visibleCount=pageSize;$('#type').value='';render();syncAppHistory({push:true})}};
+$('#sourceTabs').onclick=e=>{
+ if(e.target.dataset.tab){
+  tab=e.target.dataset.tab;
+  if(tab==='dailyshot-store')excludeStoreOnly=false;
+  page=0;visibleCount=pageSize;$('#type').value='';render();syncAppHistory({push:true});
+ }
+};
 $('.filters').oninput=e=>{
  if(e?.target?.id==='sort'&&e.target.value==='taste'&&(!userTasteProfile||userTasteProfile.totalNotes===0)){
   showToast('시음 노트를 1건 이상 기록하면 내가 좋아하는 맛순으로 정렬됩니다.',{type:'info',duration:3000});
@@ -1323,6 +1390,12 @@ $('.filters').oninput=e=>{
  scheduleRender(false);
 };
 $('#saleOnly').onclick=()=>{saleOnly=!saleOnly;page=0;visibleCount=pageSize;render()};
+$('#excludeStore')?.addEventListener('click',()=>{
+ excludeStoreOnly=!excludeStoreOnly;
+ if(excludeStoreOnly&&tab==='dailyshot-store')tab='all';
+ page=0;visibleCount=pageSize;
+ render();
+});
 function openFlavorModal(){
  const allowSwitch=category==='all'||category==='journal'||category==='wishlist'||category==='spirits'||category==='etc'||category==='beer';
  const initProf=currentFlavorProfile();
@@ -2019,6 +2092,7 @@ window.addEventListener('popstate',e=>{
   }
   if(st.sort&&$('#sort')&&$('#sort').value!==st.sort){$('#sort').value=st.sort;needRender=true}
   if(st.sale!==undefined&&Boolean(st.sale)!==saleOnly){saleOnly=Boolean(st.sale);needRender=true}
+  if(st.nostore!==undefined&&Boolean(st.nostore)!==excludeStoreOnly){excludeStoreOnly=Boolean(st.nostore);needRender=true}
   if(needRender){
    visibleCount=pageSize;
    render();

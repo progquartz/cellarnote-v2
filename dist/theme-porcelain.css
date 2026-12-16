@@ -4520,3 +4520,262 @@ dialog.so-dialog {
     font-size: 10px;
   }
 }
+
+/* ==========================================================================
+   3-Tier Mode Bar, Standard Mode (🍷 표준), & Detail Mode (🎓 상세) Porcelain Upgrade
+   ========================================================================== */
+.ts-mode-bar--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ts-standard-pane[hidden] {
+  display: none;
+}
+
+.ts-standard-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.ts-std-meta-row {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.ts-std-inp {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid #e2e6ed;
+  background: #f9fafb;
+  font-family: var(--sp-font);
+  font-size: 12px;
+  color: var(--sp-ink);
+  min-width: 0;
+}
+
+.ts-std-inp:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--sp-ink);
+}
+
+.ts-std-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 6px;
+}
+
+.ts-std-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: #f8f9fb;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.ts-std-swatch:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.ts-std-swatch.checked {
+  background: #ffffff;
+  border-color: #1a1d23;
+  box-shadow: 0 3px 8px rgba(26, 29, 35, 0.1);
+}
+
+.ts-std-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 4px rgba(26, 29, 35, 0.18), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
+.ts-std-cname {
+  font-size: 10px;
+  font-weight: 550;
+  color: var(--sp-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.ts-std-swatch.checked .ts-std-cname {
+  color: var(--sp-ink);
+  font-weight: 700;
+}
+
+.ts-std-taste-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ts-std-radar-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 11px;
+  background: #f9fafb;
+  border: 1px solid #eceff4;
+}
+
+.ts-std-radar-wrap svg {
+  width: 100%;
+  max-width: 158px;
+  height: auto;
+}
+
+.ts-std-cat-tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.ts-std-cat {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--sp-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ts-std-cat.is-active {
+  background: #1a1d23;
+  border-color: #1a1d23;
+  color: #ffffff;
+}
+
+.ts-std-pairings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ts-std-memo {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #e2e6ed;
+  background: #f9fafb;
+  font-family: var(--sp-font);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--sp-ink);
+  resize: vertical;
+}
+
+.ts-std-memo:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--sp-ink);
+}
+
+.ts-std-photo-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  font-size: 18px;
+}
+
+/* Detail Mode (🎓 상세) Porcelain Visual Unification */
+#tsDetailPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#tsDetailPane[hidden] {
+  display: none;
+}
+
+#tsDetailPane .ts-section {
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1px solid #e6e9ef;
+  box-shadow: 0 1px 6px rgba(26, 29, 35, 0.025);
+  margin: 0;
+}
+
+#tsDetailPane .ts-section--smell {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+#tsDetailPane .ts-section--smell > *:not(.ts-watercolor-bg) {
+  position: relative;
+  z-index: 1;
+}
+
+#tsDetailPane .ts-section--smell .ts-aroma {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(4px);
+  border-radius: 10px;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+}
+
+#tsDetailPane .ts-section--smell .ts-aroma.selected {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #1a1d23;
+  box-shadow: 0 2px 8px rgba(26, 29, 35, 0.1);
+}
+
+#tsDetailPane .ts-tag-pill {
+  background: #f1f4f8;
+  color: var(--sp-ink);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+#tsDetailPane .ts-taste-box.checked {
+  background: #1a1d23;
+  border-color: #1a1d23;
+  color: #ffffff;
+}
+
+@media (max-width: 680px) {
+  .ts-std-meta-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ts-std-meta-row input[type="date"] {
+    grid-column: 1 / -1;
+  }
+  .ts-std-taste-grid {
+    grid-template-columns: 1fr;
+  }
+  .ts-std-radar-wrap {
+    max-width: 190px;
+    margin: 2px auto 0;
+  }
+  .ts-std-colors {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

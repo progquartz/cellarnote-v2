@@ -1650,14 +1650,35 @@ export function mountTastingSheet(
     photoFile: null,
   };
 
+function toneForAxisKey(key, idx = 0) {
+  const k = String(key || '');
+  if (/당도|단맛|크림|바닐라|카라멜|꿀/.test(k)) return 'sweet';
+  if (/산도|산미|시트러스|탄산|청량|과일|향화려|플로럴|홉/.test(k)) return 'acid';
+  if (/타닌|스파이|쓴맛|비터|피트|스모크|허브|알코올|도수/.test(k)) return 'tannin';
+  if (/바디|오크|여운|감칠맛|숙성|곡물|깔끔|드라이|부드러/.test(k)) return 'body';
+  return ['sweet', 'acid', 'tannin', 'body'][idx % 4];
+}
+
+function sampleKeyColors(colors, maxCount = 8) {
+  if (!colors || colors.length <= maxCount) return colors || [];
+  const out = [];
+  for (let i = 0; i < maxCount; i++) {
+    const idx = Math.round((i * (colors.length - 1)) / (maxCount - 1));
+    if (!out.includes(colors[idx])) out.push(colors[idx]);
+  }
+  return out;
+}
+
   const colorMap = new Map(profile.colors.map(c => [c.hex.toLowerCase(), c.name]));
   const officialAromaHint = officialProfile?.aromas ? `보틀벙커 공식 향: ${officialProfile.aromas}` : '';
   const hintAromaSet = new Set((hintAromas || []).map(x => String(x || '').trim()).filter(Boolean));
   const simpleAromas = profile.aromas.filter(a => !ADVANCED_AROMA_NAMES.has(a.name));
   const simpleQuestions = getSimpleTasteQuestions(profileId, profile);
+  const stdColors = sampleKeyColors(profile.colors, 8);
   const savedMode = safeGet(TASTING_MODE_KEY, '');
-  let sheetMode = savedMode === 'detail' || savedMode === 'simple' ? savedMode : 'simple';
+  let sheetMode = savedMode === 'detail' || savedMode === 'standard' || savedMode === 'simple' ? savedMode : 'simple';
   let showModeOnboard = !safeGet(TASTING_ONBOARD_KEY, '');
+  let stdAromaCat = 'all';
 
   function nearestReactionTenths(t) {
     if (t <= 15) return 10;
@@ -1760,6 +1781,132 @@ function simplePosPctForVal(v) {
     `;
   }
 
+  function buildStandardPaneHtml() {
+    const activeReact = nearestReactionTenths(state.ratings.overall);
+    const hasHintMatches = profile.aromas.some(a => hintAromaSet.has(a.name));
+    const colorName = colorMap.get(String(state.color).toLowerCase()) || ALL_COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
+    const pairingSet = new Set(splitTags(state.pairing));
+    return `
+      <div class="ts-standard-pane" id="tsStandardPane" ${sheetMode === 'standard' ? '' : 'hidden'}>
+        <section class="ts-simple-sec">
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">01</span><strong>총평 & 무드</strong></div>
+            <span class="ts-simple-star-pill">
+              <button type="button" class="ts-sp-step" data-simple-step="-5" aria-label="별점 0.5 낮추기">−</button>
+              <b id="tsStdStarVal">★ ${formatTenths(state.ratings.overall)}</b>
+              <button type="button" class="ts-sp-step" data-simple-step="5" aria-label="별점 0.5 높이기">+</button>
+            </span>
+          </div>
+          <div class="ts-react-row">
+            ${SIMPLE_REACTIONS.map(r => `
+              <button type="button" class="ts-react-btn is-mood-${r.mood} ${activeReact === r.tenths ? 'is-on' : ''}" data-simple-react="${r.tenths}" aria-pressed="${activeReact === r.tenths}">
+                <span class="ts-react-icon">${r.icon}</span>
+                <span class="ts-react-label">${r.label}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="ts-std-meta-row">
+            <input type="date" class="ts-std-inp" id="tsStdDate" value="${esc(state.date)}" aria-label="시음 날짜">
+            <input type="text" class="ts-std-inp" id="tsStdWith" value="${esc(state.with)}" placeholder="누구와 (예: 혼술, 친구)" aria-label="함께한 사람">
+            <input type="text" class="ts-std-inp" id="tsStdWhere" value="${esc(state.where)}" placeholder="어디서 (예: 집, 와인바)" aria-label="장소">
+          </div>
+        </section>
+
+        <section class="ts-simple-sec">
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">02</span><strong>색감</strong></div>
+            <small id="tsStdColorLabel">${esc(colorName)}</small>
+          </div>
+          <div class="ts-std-colors" role="radiogroup" aria-label="대표 색감 선택">
+            ${stdColors.map(c => `
+              <button type="button" class="ts-std-swatch ${state.color.toLowerCase() === c.hex.toLowerCase() ? 'checked' : ''}" data-color="${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}">
+                <span class="ts-std-dot" style="background:${c.hex}"></span>
+                <span class="ts-std-cname">${esc(c.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <section class="ts-simple-sec">
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">03</span><strong>맛 밸런스 (${profile.tasteRows.length}축)</strong></div>
+            <small>핀을 꽂으면 레이더가 함께 움직여요</small>
+          </div>
+          <div class="ts-std-taste-grid">
+            <div class="ts-simple-taste-list">
+              ${profile.tasteRows.map((row, idx) => {
+                const cur = Number(state.taste[row.key] || 0);
+                const pct = simplePosPctForVal(cur);
+                const tone = toneForAxisKey(row.key, idx);
+                return `
+                  <div class="ts-simple-taste-row" data-simple-slider="${esc(row.key)}">
+                    <span class="ts-st-title" title="${esc(row.desc || '')}">${esc(row.key)}</span>
+                    <div class="ts-grad-wrap">
+                      <div class="ts-grad-track is-tone-${tone} ${cur > 0 ? 'has-val' : ''}" data-grad-track="${esc(row.key)}" role="slider" tabindex="0" aria-label="${esc(row.key)}" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${cur > 0 ? cur : ''}" style="--pos:${pct.toFixed(1)}%">
+                        <div class="ts-grad-bar"></div>
+                        <span class="ts-grad-ripple" aria-hidden="true"></span>
+                        <span class="ts-grad-pin" aria-hidden="true"><i class="ts-pin-head"></i><i class="ts-pin-stem"></i></span>
+                      </div>
+                      <div class="ts-grad-labels">
+                        <span>${esc(row.low)}</span>
+                        <span>${esc(row.high)}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="ts-std-radar-wrap" id="tsStdRadarWrap">
+              ${renderRadarSvg(state.taste, true, profile.radarOrder)}
+            </div>
+          </div>
+        </section>
+
+        <section class="ts-simple-sec ts-simple-sec--aroma">
+          <div class="ts-watercolor-bg" id="tsStdWatercolorBg" aria-hidden="true"></div>
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">04</span><strong>향 노트</strong></div>
+            <small id="tsStdAromaCount">${state.aromas.size ? `${state.aromas.size}개 선택됨` : (hasHintMatches ? '💡 표시는 이 술의 대표 향' : '카테고리별로 향을 골라보세요')}</small>
+          </div>
+          <div class="ts-std-cat-tabs">
+            ${profile.aromaCategories.map(c => `<button type="button" class="ts-std-cat ${stdAromaCat === c.id ? 'is-active' : ''}" data-std-cat="${esc(c.id)}">${esc(c.label)}</button>`).join('')}
+          </div>
+          <div class="ts-simple-aroma-pills" id="tsStdAromaBoard">
+            ${profile.aromas.map(a => {
+              const isHint = hintAromaSet.has(a.name);
+              const isSel = state.aromas.has(a.name);
+              const hidden = stdAromaCat !== 'all' && a.cat !== stdAromaCat;
+              return `
+                <button type="button" class="ts-aroma ts-simple-apill ${isSel ? 'selected' : ''} ${isHint ? 'is-hint' : ''} ${hidden ? 'is-hidden' : ''}" data-aroma="${esc(a.name)}" data-std-aroma-cat="${esc(a.cat)}" aria-pressed="${isSel}">
+                  <span class="ts-ap-ico">${a.svg || esc(a.emoji || '')}</span>
+                  <span class="ts-ap-name">${esc(a.name)}</span>
+                  ${isHint ? '<span class="ts-ap-hint" aria-hidden="true">💡</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="ts-simple-sec">
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">05</span><strong>어울린 안주 & 메모</strong></div>
+            <small>선택 사항</small>
+          </div>
+          <div class="ts-std-pairings">
+            ${pairingOptions.slice(0, 8).map(v => `<button type="button" class="ts-chip ${pairingSet.has(v) ? 'on' : ''}" data-quick-pairing="${esc(v)}">${esc(v)}</button>`).join('')}
+          </div>
+          <div class="ts-simple-memo-bar">
+            <textarea class="ts-std-memo" id="tsStdMemo" rows="2" placeholder="함께 먹은 안주나 기억에 남는 한 줄을 남겨보세요…">${esc(state.memo)}</textarea>
+            <button type="button" class="ts-simple-photo-mini ts-std-photo-btn ${state.photoDataUrl ? 'has-img' : ''}" id="tsStdPhotoBtn" title="${state.photoDataUrl ? '사진 변경' : '사진 첨부'}" aria-label="사진 첨부">
+              ${state.photoDataUrl ? `<img src="${esc(state.photoDataUrl)}" alt="첨부 사진">` : '📷'}
+            </button>
+            <button type="button" class="ts-sp-photo-del-mini" id="tsStdPhotoClear" aria-label="사진 삭제" ${state.photoDataUrl ? '' : 'hidden'}>×</button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
   function buildHtml() {
     const colorName = colorMap.get(String(state.color).toLowerCase()) || ALL_COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
     const pairingSet = new Set(splitTags(state.pairing));
@@ -1777,17 +1924,19 @@ function simplePosPctForVal(v) {
       <form id="taste" class="ts-card" novalidate>
         <div class="ts-ribbon" aria-hidden="true"><span>${esc(profile.ribbon)}</span></div>
         <div class="ts-content">
-          <div class="ts-mode-bar" role="tablist" aria-label="시음 기록 방식 선택">
-            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'simple' ? 'is-active' : ''}" data-ts-mode="simple" aria-selected="${sheetMode === 'simple'}">🌱 간편 기록</button>
-            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'detail' ? 'is-active' : ''}" data-ts-mode="detail" aria-selected="${sheetMode === 'detail'}">🍷 상세 기록</button>
+          <div class="ts-mode-bar ts-mode-bar--3" role="tablist" aria-label="시음 기록 방식 선택">
+            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'simple' ? 'is-active' : ''}" data-ts-mode="simple" aria-selected="${sheetMode === 'simple'}">🌱 간편</button>
+            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'standard' ? 'is-active' : ''}" data-ts-mode="standard" aria-selected="${sheetMode === 'standard'}">🍷 표준</button>
+            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'detail' ? 'is-active' : ''}" data-ts-mode="detail" aria-selected="${sheetMode === 'detail'}">🎓 상세</button>
           </div>
           ${showModeOnboard ? `
             <div class="ts-onboard-tip" id="tsModeOnboard" role="note">
-              <span>💡 처음 기록하시나요? 쉬운 <strong>간편 기록</strong>과 전문가용 <strong>상세 기록</strong>을 위 버튼으로 언제든 바꿀 수 있어요.</span>
+              <span>💡 처음 기록하시나요? <strong>간편 · 표준 · 상세</strong> 3가지 기록 방식을 위 버튼으로 언제든 바꿀 수 있어요.</span>
               <button type="button" class="ts-onboard-ok" id="tsOnboardOk">알겠어요</button>
             </div>
           ` : ''}
           ${buildSimplePaneHtml()}
+          ${buildStandardPaneHtml()}
           <div class="ts-detail-pane" id="tsDetailPane" ${sheetMode === 'detail' ? '' : 'hidden'}>
           <div class="ts-topbar">
             <label class="ts-inline-field ts-date-field">
@@ -1932,9 +2081,9 @@ function simplePosPctForVal(v) {
             </div>
           </section>
 
-          <section class="ts-section">
+          <section class="ts-section ts-section--smell">
+            <div class="ts-watercolor-bg" id="tsDetailWatercolorBg" aria-hidden="true"></div>
             <div class="ts-section-head">
-              <span class="ts-tag-pill">SMELL</span>
               ${renderStarControl({ key: 'aroma', label: '향 평점', tenths: state.ratings.aroma, optional: true })}
               <span class="ts-hint" id="tsAromaCount">${state.aromas.size ? `${state.aromas.size}개 향 선택됨` : '느껴지는 향을 클릭해 동그라미 치세요'}</span>
               <div class="ts-cat-tabs">
@@ -2064,8 +2213,11 @@ function simplePosPctForVal(v) {
   }
 
   function syncSimpleRatingUI() {
+    const formatted = `★ ${formatTenths(state.ratings.overall)}`;
     const valEl = form.querySelector('#tsSimpleStarVal');
-    if (valEl) valEl.textContent = `★ ${formatTenths(state.ratings.overall)}`;
+    if (valEl) valEl.textContent = formatted;
+    const stdValEl = form.querySelector('#tsStdStarVal');
+    if (stdValEl) stdValEl.textContent = formatted;
     const activeReact = nearestReactionTenths(state.ratings.overall);
     form.querySelectorAll('[data-simple-react]').forEach(btn => {
       const on = Number(btn.dataset.simpleReact) === activeReact;
@@ -2085,15 +2237,28 @@ function simplePosPctForVal(v) {
   }
 
   function syncSimplePhotoUI() {
-    const btn = form.querySelector('#tsSimplePhotoBtn');
-    const delBtn = form.querySelector('#tsSimplePhotoClear');
-    if (btn) {
-      btn.classList.toggle('has-img', Boolean(state.photoDataUrl));
-      btn.innerHTML = state.photoDataUrl
-        ? `<img src="${esc(state.photoDataUrl)}" alt="첨부 사진">`
-        : '📷';
+    for (const [btnId, delId] of [['#tsSimplePhotoBtn', '#tsSimplePhotoClear'], ['#tsStdPhotoBtn', '#tsStdPhotoClear']]) {
+      const btn = form.querySelector(btnId);
+      const delBtn = form.querySelector(delId);
+      if (btn) {
+        btn.classList.toggle('has-img', Boolean(state.photoDataUrl));
+        btn.innerHTML = state.photoDataUrl
+          ? `<img src="${esc(state.photoDataUrl)}" alt="첨부 사진">`
+          : '📷';
+      }
+      if (delBtn) delBtn.hidden = !state.photoDataUrl;
     }
-    if (delBtn) delBtn.hidden = !state.photoDataUrl;
+  }
+
+  function syncMemoAcrossPanes(sourceEl = null) {
+    const val = sourceEl ? sourceEl.value : (form.elements.memo?.value ?? state.memo);
+    state.memo = val;
+    const sMemo = form.querySelector('#tsSimpleMemo');
+    const stdMemo = form.querySelector('#tsStdMemo');
+    const dMemo = form.elements.memo;
+    if (sMemo && sMemo !== sourceEl) sMemo.value = val;
+    if (stdMemo && stdMemo !== sourceEl) stdMemo.value = val;
+    if (dMemo && dMemo !== sourceEl) dMemo.value = val;
   }
 
   function dismissModeOnboard() {
@@ -2104,32 +2269,39 @@ function simplePosPctForVal(v) {
   }
 
   function setSheetMode(nextMode) {
-    if (nextMode !== 'simple' && nextMode !== 'detail') return;
+    if (nextMode !== 'simple' && nextMode !== 'standard' && nextMode !== 'detail') return;
     sheetMode = nextMode;
     safeSet(TASTING_MODE_KEY, nextMode);
     dismissModeOnboard();
     const sPane = form.querySelector('#tsSimplePane');
+    const stdPane = form.querySelector('#tsStandardPane');
     const dPane = form.querySelector('#tsDetailPane');
     if (sPane) sPane.hidden = nextMode !== 'simple';
+    if (stdPane) stdPane.hidden = nextMode !== 'standard';
     if (dPane) dPane.hidden = nextMode !== 'detail';
     form.querySelectorAll('[data-ts-mode]').forEach(btn => {
       const on = btn.dataset.tsMode === nextMode;
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-selected', String(on));
     });
-    const sMemo = form.querySelector('#tsSimpleMemo');
-    if (nextMode === 'simple') {
-      if (sMemo && form.elements.memo) sMemo.value = form.elements.memo.value;
-      syncSimpleRatingUI();
-      syncSimpleTasteUI();
-      syncAromaUI();
-      syncSimplePhotoUI();
-    } else {
-      if (sMemo && form.elements.memo) form.elements.memo.value = sMemo.value;
-      syncStarControl('overall');
-      syncTasteUI();
-      syncAromaUI();
+    syncMemoAcrossPanes();
+    const stdDate = form.querySelector('#tsStdDate');
+    const stdWith = form.querySelector('#tsStdWith');
+    const stdWhere = form.querySelector('#tsStdWhere');
+    if (nextMode === 'standard') {
+      if (stdDate && form.elements.date) stdDate.value = form.elements.date.value;
+      if (stdWith && form.elements.with) stdWith.value = form.elements.with.value;
+      if (stdWhere && form.elements.where) stdWhere.value = form.elements.where.value;
+    } else if (nextMode === 'detail') {
+      if (stdDate && form.elements.date && stdDate.value) form.elements.date.value = stdDate.value;
+      if (stdWith && form.elements.with) form.elements.with.value = stdWith.value;
+      if (stdWhere && form.elements.where) form.elements.where.value = stdWhere.value;
     }
+    syncStarControl('overall');
+    syncSimpleRatingUI();
+    syncTasteUI();
+    syncAromaUI();
+    syncSimplePhotoUI();
   }
 
   function setRatingTenths(key, nextTenths) {
@@ -2163,36 +2335,36 @@ function simplePosPctForVal(v) {
   }
 
   function syncWatercolorBg({ animateNew = true } = {}) {
-    const bg = form.querySelector('#tsWatercolorBg');
-    if (!bg) return;
-    // Fade out removed aroma blooms
-    bg.querySelectorAll('.ts-wc-bloom[data-wc-aroma]').forEach(el => {
-      const nm = el.dataset.wcAroma;
-      if (!state.aromas.has(nm) && !el.dataset.leaving) {
-        el.dataset.leaving = '1';
-        el.classList.add('is-leaving');
-        setTimeout(() => el.remove(), 420);
+    const bgs = form.querySelectorAll('.ts-watercolor-bg');
+    if (!bgs.length) return;
+    bgs.forEach(bg => {
+      bg.querySelectorAll('.ts-wc-bloom[data-wc-aroma]').forEach(el => {
+        const nm = el.dataset.wcAroma;
+        if (!state.aromas.has(nm) && !el.dataset.leaving) {
+          el.dataset.leaving = '1';
+          el.classList.add('is-leaving');
+          setTimeout(() => el.remove(), 420);
+        }
+      });
+      for (const nm of state.aromas) {
+        const existing = [...bg.querySelectorAll('.ts-wc-bloom')].find(el => el.dataset.wcAroma === nm && !el.dataset.leaving);
+        if (existing) continue;
+        const color = getAromaColor(nm);
+        const { x, y, size } = pickWatercolorSpot(nm);
+        const bloom = document.createElement('span');
+        bloom.className = animateNew ? 'ts-wc-bloom is-blooming' : 'ts-wc-bloom';
+        bloom.dataset.wcAroma = nm;
+        bloom.style.cssText = `left:${x}%;top:${y}%;width:${size}px;height:${size}px;--wc:${color}`;
+        bg.appendChild(bloom);
+        if (animateNew) {
+          const wave = document.createElement('span');
+          wave.className = 'ts-wc-wave';
+          wave.style.cssText = `left:${x}%;top:${y}%;--wc:${color}`;
+          bg.appendChild(wave);
+          setTimeout(() => wave.remove(), 950);
+        }
       }
     });
-    // Spawn bloom + water-drop ripple for newly added aromas
-    for (const nm of state.aromas) {
-      const existing = [...bg.querySelectorAll('.ts-wc-bloom')].find(el => el.dataset.wcAroma === nm && !el.dataset.leaving);
-      if (existing) continue;
-      const color = getAromaColor(nm);
-      const { x, y, size } = pickWatercolorSpot(nm);
-      const bloom = document.createElement('span');
-      bloom.className = animateNew ? 'ts-wc-bloom is-blooming' : 'ts-wc-bloom';
-      bloom.dataset.wcAroma = nm;
-      bloom.style.cssText = `left:${x}%;top:${y}%;width:${size}px;height:${size}px;--wc:${color}`;
-      bg.appendChild(bloom);
-      if (animateNew) {
-        const wave = document.createElement('span');
-        wave.className = 'ts-wc-wave';
-        wave.style.cssText = `left:${x}%;top:${y}%;--wc:${color}`;
-        bg.appendChild(wave);
-        setTimeout(() => wave.remove(), 950);
-      }
-    }
   }
 
   function syncAromaUI() {
@@ -2213,6 +2385,12 @@ function simplePosPctForVal(v) {
         ? `${state.aromas.size}개 선택됨`
         : (simpleAromas.some(a => hintAromaSet.has(a.name)) ? '💡 표시는 이 술의 대표 향' : '느껴진 향을 톡톡 선택');
     }
+    const stdCnt = form.querySelector('#tsStdAromaCount');
+    if (stdCnt) {
+      stdCnt.textContent = state.aromas.size
+        ? `${state.aromas.size}개 선택됨`
+        : (profile.aromas.some(a => hintAromaSet.has(a.name)) ? '💡 표시는 이 술의 대표 향' : '카테고리별로 향을 골라보세요');
+    }
     syncWatercolorBg({ animateNew: true });
   }
   syncWatercolorBg({ animateNew: false });
@@ -2226,8 +2404,11 @@ function simplePosPctForVal(v) {
       btn.classList.toggle('checked', on);
       btn.setAttribute('aria-pressed', String(on));
     });
+    const svgHtml = renderRadarSvg(state.taste, true, profile.radarOrder);
     const wrap = form.querySelector('#tsRadarWrap');
-    wrap.innerHTML = renderRadarSvg(state.taste, true, profile.radarOrder);
+    if (wrap) wrap.innerHTML = svgHtml;
+    const stdWrap = form.querySelector('#tsStdRadarWrap');
+    if (stdWrap) stdWrap.innerHTML = svgHtml;
     syncSimpleTasteUI();
   }
 
@@ -2404,8 +2585,20 @@ function simplePosPctForVal(v) {
   });
 
   const simpleMemoEl = form.querySelector('#tsSimpleMemo');
-  simpleMemoEl?.addEventListener('input', () => {
-    if (form.elements.memo) form.elements.memo.value = simpleMemoEl.value;
+  const stdMemoEl = form.querySelector('#tsStdMemo');
+  simpleMemoEl?.addEventListener('input', () => { syncMemoAcrossPanes(simpleMemoEl); scheduleDraftSave(); });
+  stdMemoEl?.addEventListener('input', () => { syncMemoAcrossPanes(stdMemoEl); scheduleDraftSave(); });
+  form.elements.memo?.addEventListener('input', () => syncMemoAcrossPanes(form.elements.memo));
+  form.querySelector('#tsStdDate')?.addEventListener('input', e => {
+    if (form.elements.date) form.elements.date.value = e.target.value;
+    scheduleDraftSave();
+  });
+  form.querySelector('#tsStdWith')?.addEventListener('input', e => {
+    if (form.elements.with) form.elements.with.value = e.target.value;
+    scheduleDraftSave();
+  });
+  form.querySelector('#tsStdWhere')?.addEventListener('input', e => {
+    if (form.elements.where) form.elements.where.value = e.target.value;
     scheduleDraftSave();
   });
 
@@ -2558,12 +2751,21 @@ function simplePosPctForVal(v) {
       }
       return;
     }
-    if (e.target.closest('#tsSimplePhotoBtn')) {
+    if (e.target.closest('#tsSimplePhotoBtn') || e.target.closest('#tsStdPhotoBtn')) {
       photoInput?.click();
       return;
     }
-    if (e.target.closest('#tsSimplePhotoClear')) {
+    if (e.target.closest('#tsSimplePhotoClear') || e.target.closest('#tsStdPhotoClear')) {
       clearPhoto();
+      return;
+    }
+    const stdCatBtn = e.target.closest('[data-std-cat]');
+    if (stdCatBtn) {
+      stdAromaCat = stdCatBtn.dataset.stdCat;
+      form.querySelectorAll('[data-std-cat]').forEach(b => b.classList.toggle('is-active', b.dataset.stdCat === stdAromaCat));
+      form.querySelectorAll('#tsStdAromaBoard .ts-aroma').forEach(b => {
+        b.classList.toggle('is-hidden', stdAromaCat !== 'all' && b.dataset.stdAromaCat !== stdAromaCat);
+      });
       return;
     }
     const stepBtn = e.target.closest('[data-step]');
@@ -2615,9 +2817,12 @@ function simplePosPctForVal(v) {
     const colorBtn = e.target.closest('[data-color]');
     if (colorBtn) {
       state.color = colorBtn.dataset.color;
-      form.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('checked', b.dataset.color === state.color));
+      form.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('checked', b.dataset.color.toLowerCase() === state.color.toLowerCase()));
+      const cName = colorMap.get(state.color.toLowerCase()) || state.color;
       const label = form.querySelector('#tsColorLabel');
-      if (label) label.textContent = colorMap.get(state.color.toLowerCase()) || state.color;
+      if (label) label.textContent = cName;
+      const stdLabel = form.querySelector('#tsStdColorLabel');
+      if (stdLabel) stdLabel.textContent = cName;
       return;
     }
 
@@ -2625,7 +2830,7 @@ function simplePosPctForVal(v) {
     if (catBtn) {
       state.aromaCat = catBtn.dataset.cat;
       form.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('active', b.dataset.cat === state.aromaCat));
-      form.querySelectorAll('.ts-aroma').forEach(b => {
+      form.querySelectorAll('#tsAromaBoard .ts-aroma').forEach(b => {
         b.classList.toggle('is-hidden', state.aromaCat !== 'all' && b.dataset.aromaCat !== state.aromaCat);
       });
       return;

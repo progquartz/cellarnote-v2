@@ -146,8 +146,8 @@ def refresh_catalog_and_stock():
             break
         query['pageNo'] += 1
 
-    if not raw_items:
-        raise ValueError('Empty Bottle Bunker liquor catalog response')
+    if not raw_items or len({item['item_cd'] for item in raw_items}) != int(page.get('totalcnt', len(raw_items))):
+        raise ValueError('Incomplete Bottle Bunker liquor catalog response')
 
     now = checked_now()
     catalog = []
@@ -220,6 +220,7 @@ def refresh_catalog_and_stock():
 
     with sqlite3.connect(DB_PATH) as db:
         ensure_schema(db)
+        db.execute("DELETE FROM stock WHERE product_id LIKE 'liquor-%'")
         db.executemany('INSERT OR REPLACE INTO stock VALUES(?,?,?,?,?,?)', stock_rows)
         update_price_tracker(db, price_updates)
         total_p, disc_p = export_prices_js(db, catalog_prices)

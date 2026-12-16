@@ -273,7 +273,7 @@ def main():
                vivino_score, review_rate, review_count, sales_count,
                volume_text, thumbnail_image, tags_json, seller_id
         FROM dailyshot_items
-        WHERE price > 0 AND COALESCE(price_usd, 0) = 0
+        WHERE status IS NOT NULL AND price > 0 AND COALESCE(price_usd, 0) = 0
     """).fetchall()
 
     for r in rows:

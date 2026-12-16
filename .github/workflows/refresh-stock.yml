@@ -1,9 +1,7 @@
 name: Refresh Bottle Bunker Stock
 
 on:
-  schedule:
-    # 매일 한국시간 오전 7:00 (UTC 22:00) 자동 갱신
-    - cron: '0 22 * * *'
+  # 정기 갱신은 한국 시간 평일 11시에 로컬 Codex에서 실행합니다.
   workflow_dispatch:
 
 permissions:

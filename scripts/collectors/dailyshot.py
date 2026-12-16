@@ -214,7 +214,10 @@ def main():
     def worker(p):
         time.sleep(args.delay + random.uniform(0, 0.12))
         data = fetch_page(p, page_size=args.page_size)
-        return p, data.get('results') or []
+        items = data.get('results') or []
+        if not items:
+            raise ValueError('Empty Dailyshot page')
+        return p, items
 
     batch = []
     done_pages = 1

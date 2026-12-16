@@ -482,7 +482,19 @@
 
       const rowSecondary = document.createElement('div');
       rowSecondary.className = 'sp-filter-row-secondary';
-      [typeSelect, stockSelect, budgetSelect, sortSelect, saleBtn, document.getElementById('excludeStore'), document.getElementById('flavorFilterBtn')].forEach(el => {
+      const mobFilterToggle = document.createElement('button');
+      mobFilterToggle.type = 'button';
+      mobFilterToggle.id = 'mobFilterToggle';
+      mobFilterToggle.className = 'sp-mob-filter-toggle';
+      mobFilterToggle.setAttribute('aria-expanded', 'false');
+      mobFilterToggle.innerHTML = '세부 필터 <span class="sp-mf-cnt" hidden></span><span class="sp-mf-arrow" aria-hidden="true">▾</span>';
+      mobFilterToggle.addEventListener('click', () => {
+        const open = filtersEl.classList.toggle('is-mob-filters-open');
+        mobFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const arrow = mobFilterToggle.querySelector('.sp-mf-arrow');
+        if (arrow) arrow.textContent = open ? '▴' : '▾';
+      });
+      [typeSelect, stockSelect, budgetSelect, sortSelect, mobFilterToggle, saleBtn, document.getElementById('excludeStore'), document.getElementById('flavorFilterBtn')].forEach(el => {
         if (el) rowSecondary.appendChild(el);
       });
 
@@ -578,14 +590,37 @@
       }
     };
 
+    const updateMobFilterBadge = () => {
+      const btn = document.getElementById('mobFilterToggle');
+      if (!btn) return;
+      const excludeBtn = document.getElementById('excludeStore');
+      const flavorBtn = document.getElementById('flavorFilterBtn');
+      let cnt = 0;
+      if (typeSelect?.value) cnt += 1;
+      if (stockSelect && stockSelect.value !== 'in') cnt += 1;
+      if (saleBtn?.getAttribute('aria-pressed') === 'true') cnt += 1;
+      if (excludeBtn && excludeBtn.getAttribute('aria-pressed') === 'false') cnt += 1;
+      if (flavorBtn?.classList.contains('active')) cnt += 1;
+      const badge = btn.querySelector('.sp-mf-cnt');
+      if (badge) {
+        badge.hidden = cnt === 0;
+        badge.textContent = cnt ? String(cnt) : '';
+      }
+      btn.classList.toggle('has-active', cnt > 0);
+    };
+
     const onFilterChange = () => {
       renderActiveFilters();
       renderBudgetBar();
+      updateMobFilterBadge();
     };
     [typeSelect, stockSelect, budgetSelect, sortSelect].forEach(el => el?.addEventListener('change', onFilterChange));
     searchInput?.addEventListener('input', renderActiveFilters);
-    saleBtn?.addEventListener('click', () => setTimeout(renderActiveFilters, 20));
+    saleBtn?.addEventListener('click', () => setTimeout(() => { renderActiveFilters(); updateMobFilterBadge(); }, 20));
+    document.getElementById('excludeStore')?.addEventListener('click', () => setTimeout(updateMobFilterBadge, 20));
+    document.getElementById('flavorFilterBtn')?.addEventListener('click', () => setTimeout(updateMobFilterBadge, 20));
     renderActiveFilters();
+    updateMobFilterBadge();
 
     // 5. Gallery <-> Compact Index List Density Switcher
     let viewToggle = null;

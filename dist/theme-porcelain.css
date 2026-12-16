@@ -3499,3 +3499,154 @@ dialog.so-dialog {
 .so-ac-footer-btn:hover {
   color: var(--sp-ink);
 }
+
+/* ==========================================================================
+   Mobile Top Diet (<= 640px): Compact 1-Line Header, Single-Row Channel Tabs,
+   and Collapsible Detail Filters so First Cards Appear Immediately
+   ========================================================================== */
+.sp-mob-filter-toggle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  header {
+    padding: 9px 14px;
+  }
+  header #summary {
+    display: none;
+  }
+  .app-shell {
+    padding: 8px 12px 32px;
+  }
+  #sourceTabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 5px;
+    padding: 3px;
+    margin-bottom: 8px;
+  }
+  #sourceTabs::-webkit-scrollbar {
+    display: none;
+  }
+  #sourceTabs button {
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .filters.sp-filters-2row {
+    padding: 8px;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .sp-filter-row-primary {
+    gap: 6px;
+  }
+  .filters.sp-filters-2row .search-wrap input {
+    height: 36px;
+    font-size: 13.5px;
+  }
+  .sp-price-slider-bar {
+    padding: 5px 10px 6px;
+    gap: 4px 8px;
+  }
+  .sp-filter-row-secondary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .sp-mob-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--sp-line-hover);
+    background: var(--sp-surface);
+    color: var(--sp-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    order: 2;
+  }
+  .sp-mob-filter-toggle.has-active {
+    border-color: var(--sp-ink);
+    background: var(--sp-porcelain);
+  }
+  .filters.is-mob-filters-open .sp-mob-filter-toggle {
+    background: var(--sp-ink);
+    border-color: var(--sp-ink);
+    color: #ffffff;
+  }
+  .sp-mf-cnt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--sp-accent);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .sp-mf-cnt[hidden] {
+    display: none;
+  }
+  .sp-filter-row-secondary #sort {
+    grid-column: 1;
+    order: 1;
+    height: 34px;
+    padding: 0 10px;
+    line-height: 32px;
+  }
+  .filters:not(.is-mob-filters-open) .sp-filter-row-secondary #type,
+  .filters:not(.is-mob-filters-open) .sp-filter-row-secondary #stock,
+  .filters:not(.is-mob-filters-open) .sp-filter-row-secondary #saleOnly,
+  .filters:not(.is-mob-filters-open) .sp-filter-row-secondary #excludeStore,
+  .filters:not(.is-mob-filters-open) .sp-filter-row-secondary #flavorFilterBtn {
+    display: none;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary #sort {
+    grid-column: 1;
+    order: 1;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary .sp-mob-filter-toggle {
+    grid-column: 2;
+    order: 2;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary #type {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary #stock {
+    grid-column: 1;
+    order: 4;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary #saleOnly {
+    grid-column: 2;
+    order: 5;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary #excludeStore {
+    grid-column: 1;
+    order: 6;
+  }
+  .filters.is-mob-filters-open .sp-filter-row-secondary #flavorFilterBtn {
+    grid-column: 2;
+    order: 7;
+  }
+  .list-bar {
+    margin: 2px 0 8px;
+  }
+}

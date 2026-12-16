@@ -1937,7 +1937,7 @@ function detail(w,{fromHistory=false}={}){
   $('#detail').showModal();
   if(!fromHistory)syncAppHistory({push:true,modal:'detail',wine:String(w.id)});
  }else if(prevId!==w.id&&!fromHistory){
-  syncAppHistory({push:true,modal:'detail',wine:String(w.id)});
+  syncAppHistory({push:false,modal:'detail',wine:String(w.id)});
  }
  if(!wasOpen||prevId!==w.id){$('#inside').scrollTop=0;$('#detail').scrollTop=0}
  $('#inside').onclick=e=>{
@@ -2190,6 +2190,19 @@ for(const mid of MODAL_DIALOG_IDS){
    syncAppHistory({push:true,modal:mid,wine:$('#detail')?.open&&active?String(active.id):''});
   }
  };
+ let downOnBackdrop=false;
+ const isOutsideDialog=e=>{
+  if(e.target!==dlg)return false;
+  const r=dlg.getBoundingClientRect();
+  if(!r.width||!r.height)return false;
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+ };
+ dlg.addEventListener('pointerdown',e=>{downOnBackdrop=isOutsideDialog(e)});
+ dlg.addEventListener('click',e=>{
+  if(!dlg.open)return;
+  if(downOnBackdrop&&isOutsideDialog(e))dlg.close();
+  downOnBackdrop=false;
+ });
  dlg.addEventListener('close',()=>{
   if(isRestoringPopState)return;
   if(history.state?.cn&&history.state?.modal===mid){

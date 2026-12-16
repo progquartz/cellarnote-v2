@@ -22,23 +22,23 @@ export const FOOD_TREE = [
       { id: 'steak', label: '소고기 · 스테이크', icon: '🥩', desc: '묵직한 레드 · 버번 · 셰리 싱글몰트',
         kinds: ['레드와인', '싱글몰트위스키', '버번위스키'],
         keywords: ['스테이크', '소고기', '비프', '한우', '육류', '바비큐', '그릴'],
-        taste: { 바디: [4, 5], 타닌: [3, 5], '오크·바디': [4, 5] } },
+        taste: { 바디: [4, 5], 타닌: [3, 5], 당도: [1, 2], '오크·바디': [4, 5] } },
       { id: 'pork', label: '삼겹살 · 돼지구이', icon: '🥓', desc: '상큼한 화이트 · 소주 · 라거 · 레드',
         kinds: ['레드와인', '화이트와인', '증류주', '라거', '스파클링와인'],
         keywords: ['돼지', '삼겹', '바비큐', '구이', '육류'],
-        taste: { 산도: [3, 5], '탄산·청량': [4, 5], 깔끔함: [4, 5] } },
+        taste: { 산도: [3, 5], 당도: [1, 2], '탄산·청량': [4, 5], 깔끔함: [4, 5] } },
       { id: 'lamb', label: '양고기 · 갈비', icon: '🍖', desc: '쉬라즈 · 까베르네 · 피트 위스키',
         kinds: ['레드와인', '싱글몰트위스키'],
         keywords: ['양고기', '램', '갈비', '육류', '스테이크', '향신료'],
-        taste: { 바디: [4, 5], 타닌: [4, 5], 스파이시: [3, 5] } },
+        taste: { 바디: [4, 5], 타닌: [4, 5], 당도: [1, 2], 스파이시: [3, 5] } },
       { id: 'chicken', label: '치킨 · 닭요리', icon: '🍗', desc: '스파클링 · 라거 · IPA · 소비뇽 블랑',
         kinds: ['스파클링와인', '라거', '에일', '화이트와인', '로제와인'],
         keywords: ['치킨', '닭', '가금류', '튀김'],
-        taste: { 산도: [4, 5], '탄산·청량': [4, 5], '홉·향': [3, 5] } },
+        taste: { 산도: [4, 5], 당도: [1, 2], '탄산·청량': [4, 5], '홉·향': [3, 5] } },
       { id: 'charcuterie', label: '샤퀴테리 · 하몽', icon: '🧀', desc: '피노누아 · 리오하 · 스파클링 · 진',
         kinds: ['레드와인', '스파클링와인', '로제와인', '주정강화와인', '진'],
         keywords: ['하몽', '샤퀴테리', '살라미', '햄', '치즈'],
-        taste: { 산도: [3, 5], 바디: [2, 4] } },
+        taste: { 산도: [3, 5], 바디: [2, 4], 당도: [1, 2] } },
     ],
   },
   {
@@ -53,15 +53,15 @@ export const FOOD_TREE = [
       { id: 'yakitori', label: '야키토리 · 꼬치', icon: '🍢', desc: '하이볼용 위스키 · 사케 · 피노누아 · 에일',
         kinds: ['블렌디드위스키', '일본위스키', '일본술', '에일', '레드와인'],
         keywords: ['야키토리', '꼬치', '구이', '닭', '가금류'],
-        taste: { 바디: [2, 4], 감칠맛: [3, 5] } },
+        taste: { 바디: [2, 4], 당도: [1, 2], 감칠맛: [3, 5] } },
       { id: 'tempura', label: '튀김 · 덴푸라', icon: '🍤', desc: '스파클링 · 드라이 화이트 · 라거 · 진',
         kinds: ['스파클링와인', '화이트와인', '라거', '진', '일본술'],
         keywords: ['튀김', '덴푸라', '해산물', '치킨'],
-        taste: { 산도: [4, 5], '탄산·청량': [4, 5], 드라이: [4, 5] } },
+        taste: { 산도: [4, 5], 당도: [1, 2], '탄산·청량': [4, 5], 드라이: [4, 5] } },
       { id: 'nabe', label: '나베 · 전골', icon: '🍲', desc: '감칠맛 준마이 사케 · 약주 · 부드러운 화이트',
         kinds: ['일본술', '약주', '청주', '화이트와인', '증류주'],
         keywords: ['나베', '전골', '국물', '해산물', '일식'],
-        taste: { 감칠맛: [3, 5], 바디: [2, 4] } },
+        taste: { 감칠맛: [3, 5], 바디: [2, 4], 당도: [1, 2] } },
     ],
   },
   {
@@ -122,7 +122,7 @@ export const FOOD_TREE = [
       { id: 'hard_cheese', label: '숙성 치즈 · 파르미지아노', icon: '🧀', desc: '바롤로 · 까베르네 · 싱글몰트 · 꼬냑',
         kinds: ['레드와인', '싱글몰트위스키', '브랜디', '주정강화와인'],
         keywords: ['치즈', '숙성', '견과'],
-        taste: { 바디: [4, 5], 여운: [4, 5], 타닌: [3, 5] } },
+        taste: { 바디: [4, 5], 여운: [4, 5], 타닌: [3, 5], 당도: [1, 2] } },
       { id: 'blue_cheese', label: '블루치즈 · 고르곤졸라', icon: '🧀', desc: '포트와인 · 소테른/디저트 · 셰리 위스키 · 꼬냑',
         kinds: ['주정강화와인', '디저트와인', '싱글몰트위스키', '브랜디'],
         keywords: ['블루치즈', '치즈', '디저트', '꿀'],
@@ -130,7 +130,7 @@ export const FOOD_TREE = [
       { id: 'tomato_pasta', label: '토마토 파스타 · 피자', icon: '🍕', desc: '산지오베제/이탈리아 레드 · 로제 · 라거',
         kinds: ['레드와인', '로제와인', '스파클링와인', '라거'],
         keywords: ['파스타', '피자', '토마토', '이탈리'],
-        taste: { 산도: [4, 5], 바디: [3, 4] } },
+        taste: { 산도: [4, 5], 바디: [3, 4], 당도: [1, 2] } },
       { id: 'cream_pasta', label: '크림 · 오일 파스타', icon: '🍝', desc: '오크 샤르도네 · 피노그리지오 · 스파클링',
         kinds: ['화이트와인', '스파클링와인'],
         keywords: ['파스타', '크림', '리조또', '해산물'],
@@ -149,11 +149,11 @@ export const FOOD_TREE = [
       { id: 'salmon', label: '연어 · 참치', icon: '🐟', desc: '피노누아 · 로제 · 샤르도네 · 사케 · 보드카',
         kinds: ['화이트와인', '로제와인', '레드와인', '일본술', '보드카'],
         keywords: ['연어', '참치', '생선', '해산물'],
-        taste: { 산도: [3, 5], 바디: [2, 3], 깔끔함: [4, 5] } },
+        taste: { 산도: [3, 5], 바디: [2, 3], 당도: [1, 2], 깔끔함: [4, 5] } },
       { id: 'grilled_fish', label: '구운 생선 · 해물찜', icon: '🐟', desc: '바디감 있는 화이트 · 준마이 · 증류식 소주',
         kinds: ['화이트와인', '일본술', '증류주', '약주'],
         keywords: ['생선', '해산물', '구이'],
-        taste: { 산도: [3, 5], 바디: [3, 4] } },
+        taste: { 산도: [3, 5], 바디: [3, 4], 당도: [1, 2] } },
     ],
   },
   {
@@ -203,14 +203,15 @@ export const DRINK_TREE = [
     icon: '🍷',
     category: 'wine',
     subs: [
-      { kind: '레드와인', label: '레드와인', icon: '🍷', desc: '풍부한 타닌과 과실미' },
-      { kind: '화이트와인', label: '화이트와인', icon: '🥂', desc: '산뜻한 산미와 시트러스' },
-      { kind: '스파클링와인', label: '스파클링 · 샴페인', icon: '🍾', desc: '청량한 버블과 브리오슈' },
-      { kind: '로제와인', label: '로제와인', icon: '🌸', desc: '화사한 베리와 가벼운 바디' },
-      { kind: '내츄럴와인', label: '내츄럴와인', icon: '🌿', desc: '자연 발효의 개성 있는 풍미' },
-      { kind: '주정강화와인', label: '포트 · 셰리', icon: '🏺', desc: '농밀한 건과일과 깊은 여운' },
-      { kind: '디저트와인', label: '디저트와인', icon: '🍯', desc: '꿀·복숭아처럼 달콤한 한 잔' },
-      { kind: '논알콜와인', label: '논알콜와인', icon: '🍇', desc: '부담 없이 즐기는 무알콜' },
+      { id: 'red', kind: '레드와인', label: '레드와인', icon: '🍷', desc: '풍부한 타닌과 과실미' },
+      { id: 'white', kind: '화이트와인', label: '화이트와인', icon: '🥂', desc: '산뜻한 산미와 시트러스' },
+      { id: 'champagne', kind: '스파클링와인', subFilter: 'champagne', label: '샴페인', icon: '🍾', desc: '프랑스 샹파뉴 정통 기포와 브리오슈' },
+      { id: 'sparkling', kind: '스파클링와인', label: '스파클링와인', icon: '✨', desc: '청량한 버블 · 프로세코 · 까바' },
+      { id: 'rose', kind: '로제와인', label: '로제와인', icon: '🌸', desc: '화사한 베리와 가벼운 바디' },
+      { id: 'natural', kind: '내츄럴와인', label: '내츄럴와인', icon: '🌿', desc: '자연 발효의 개성 있는 풍미' },
+      { id: 'fortified', kind: '주정강화와인', label: '포트 · 셰리', icon: '🏺', desc: '농밀한 건과일과 깊은 여운' },
+      { id: 'sweet_wine', kind: '디저트와인', subFilter: 'sweet_wine', label: '스위트 · 모스카토', icon: '🍯', desc: '꿀·복숭아처럼 달콤한 한 잔' },
+      { id: 'nonalc', kind: '논알콜와인', label: '논알콜와인', icon: '🍇', desc: '부담 없이 즐기는 무알콜' },
     ],
   },
   {
@@ -219,10 +220,14 @@ export const DRINK_TREE = [
     icon: '🥃',
     category: 'whisky',
     subs: [
-      { kind: '싱글몰트위스키', label: '싱글몰트', icon: '🥃', desc: '증류소 고유의 몰트·셰리·피트' },
-      { kind: '블렌디드위스키', label: '블렌디드', icon: '🧊', desc: '부드러운 밸런스와 하이볼' },
-      { kind: '버번위스키', label: '버번 · 라이', icon: '🌽', desc: '바닐라·카라멜·오크 스파이스' },
-      { kind: '일본위스키', label: '재패니즈 위스키', icon: '🗾', desc: '섬세하고 우아한 밸런스' },
+      { id: 'singlemalt', kind: '싱글몰트위스키', label: '싱글몰트', icon: '🥃', desc: '증류소 고유의 몰트·오크 개성' },
+      { id: 'sherry_whisky', kind: '싱글몰트위스키', subFilter: 'sherry_whisky', label: '셰리 위스키', icon: '🍒', desc: '건과일·초콜릿의 진한 셰리 캐스크' },
+      { id: 'peat', kind: '싱글몰트위스키', subFilter: 'peat', label: '피트 · 아일라', icon: '🔥', desc: '강렬한 스모크·피트·바다 내음' },
+      { id: 'bourbon', kind: '버번위스키', subFilter: 'bourbon', label: '버번 위스키', icon: '🌽', desc: '달콤한 바닐라·카라멜·오크' },
+      { id: 'rye', kind: '버번위스키', subFilter: 'rye', label: '라이 위스키', icon: '🌾', desc: '알싸한 호밀 스파이스와 드라이함' },
+      { id: 'blended', kind: '블렌디드위스키', label: '블렌디드', icon: '🧊', desc: '부드러운 밸런스와 하이볼' },
+      { id: 'japanese', kind: '일본위스키', label: '재패니즈 위스키', icon: '🗾', desc: '섬세하고 우아한 밸런스' },
+      { id: 'irish', kind: '블렌디드위스키', subFilter: 'irish', label: '아이리시 위스키', icon: '☘️', desc: '3회 증류의 매끄럽고 가벼운 목넘김' },
     ],
   },
   {
@@ -382,97 +387,231 @@ export function clearRecentSearches(safeSet) {
   return [];
 }
 
+const RE_PEAT = /피트|peat|아일라|islay|아드벡|ardbeg|라프로익|laphroaig|라가불린|lagavulin|옥토모어|octomore|포트샬롯|port\s*charlotte|킬호만|kilchoman|탈리스커|talisker|보모어|bowmore|쿨일라|caol\s*ila|부나하벤|bunnahabhain|브룩라디|bruichladdich|스모크헤드|빅\s*피트|빅피트/i;
+const RE_RYE = /라이\s*위스키|라이$|\brye\b|라이\s*\d|불렛\s*라이|우드포드.*라이|와일드\s*터키.*라이|미처스.*라이|사제락|sazerac|휘슬피그|whistlepig|템플턴|templeton|노브\s*크릭.*라이|올드\s*포레스터.*라이|잭\s*다니엘.*라이|라이\s*캐스크/i;
+const RE_BOURBON = /버번|bourbon|테네시|tennessee|잭\s*다니엘|jack\s*daniel|와일드\s*터키|wild\s*turkey|메이커스|maker'?s|버팔로\s*트레이스|buffalo\s*trace|우드포드|woodford|짐\s*빔|jim\s*beam|노브\s*크릭|knob\s*creek|일라이저|elijah|포\s*로지스|four\s*roses|에반\s*윌리엄스|블랜튼|blanton|이글\s*레어|eagle\s*rare|불렛|bulleit|올드\s*포레스터|러셀|russell/i;
+const RE_SHERRY_WHISKY = /셰리|쉐리|sherry|올로로소|oloroso|페드로\s*히메네즈|\bpx\b|글렌드로낙|glendronach|글렌알라키|glenallachie|맥캘란|macallan|아벨라워|aberlour|탐두|tamdhu|글렌파클라스|glenfarclas|카발란\s*솔리스트\s*셰리/i;
+const RE_IRISH = /아이리시|irish|제임슨|jameson|부쉬밀|bushmills|레드브레스트|redbreast|미들턴|midleton|티링|teeling|스팟|green\s*spot|yellow\s*spot|툴라모어|tullamore|프로퍼\s*트웰브|코너맥/i;
+const RE_CHAMPAGNE = /샴페인|champagne|돔\s*페리뇽|dom\s*p[eé]rignon|크루그|krug|모엣|mo[eë]t|뵈브\s*클리코|veuve\s*clicquot|볼랭저|bollinger|루이나|ruinart|페리에\s*주에|perrier|로랑\s*페리에|파이퍼\s*하이직|폴\s*로저|테탕저|taittinger|살롱|salon|앙드레\s*끌루에|드라피에|빌까르|고세|gosset|떼땅져/i;
+const RE_SWEET_WINE = /모스카토|moscato|아이스와인|ice\s*wine|소테른|sauternes|토카이|tokaj|귀부|스위트|sweet|다스티|d'?asti|아스티|asti|브라케토|brachetto|리슬링\s*아우스레제|베렌아우스레제|트로켄베렌/i;
+
+function normalizeKindAlias(k) {
+  const s = String(k || '').trim();
+  if (s === '레드') return '레드와인';
+  if (s === '화이트') return '화이트와인';
+  if (s === '스파클링') return '스파클링와인';
+  if (s === '로제') return '로제와인';
+  return s;
+}
+
 /**
- * Compute soft priority boost score (0..48) for an item given an active recommendation boost.
- * Never excludes items — lets users freely combine budget slider, value sort, rating sort, etc.
+ * HARD FILTER for drink-type ('kind') selections.
+ * Guarantees e.g. selecting "싱글몰트" ONLY returns single malts, never red wine or moscato.
  */
-export function computeBoostScore(w, boost, { getMergedFlavor, bunkerTaste, getTasteBonus, userTasteProfile }) {
-  if (!boost) return 0;
+export function matchesDrinkBoost(w, boost, { getMergedFlavor, getItemCategory } = {}) {
+  if (!boost || boost.type !== 'kind') return true;
+  const k = normalizeKindAlias(w.kind);
+  const cat = getItemCategory ? getItemCategory(w) : (w.category || 'wine');
+  const txt = `${w.name || ''} ${w.en || ''} ${w.kind || ''} ${w.region || ''} ${w.country || ''}`;
 
-  if (boost.type === 'kind') {
-    const k = String(w.kind || '');
-    if (boost.kind && k === boost.kind) return 44;
-    if (boost.kinds && boost.kinds.includes(k)) return 38;
-    if (boost.category && (w.category || 'wine') === boost.category) return 18;
-    return 0;
+  if (boost.subFilter) {
+    const isWhisky = cat === 'whisky' || /위스키/.test(k);
+    if (boost.subFilter === 'peat') {
+      if (!isWhisky) return false;
+      if (RE_PEAT.test(txt)) return true;
+      const flav = getMergedFlavor?.(w, null, true);
+      if (flav?.aromas?.size) {
+        const top3 = [...flav.aromas.entries()].sort((a, b) => (b[1].intensity || 0) - (a[1].intensity || 0)).slice(0, 3);
+        return top3.some(([nm, info]) => (info.intensity || 0) >= 2 && /피트|스모크|스모키|훈연/.test(nm));
+      }
+      return false;
+    }
+    if (boost.subFilter === 'rye') {
+      return isWhisky && RE_RYE.test(txt);
+    }
+    if (boost.subFilter === 'bourbon') {
+      if (!isWhisky) return false;
+      const isPureRye = RE_RYE.test(`${w.name || ''} ${w.en || ''}`) && !/버번|bourbon/i.test(`${w.name || ''} ${w.en || ''}`);
+      if (isPureRye) return false;
+      return k === '버번위스키' || RE_BOURBON.test(txt);
+    }
+    if (boost.subFilter === 'sherry_whisky') {
+      return isWhisky && RE_SHERRY_WHISKY.test(txt);
+    }
+    if (boost.subFilter === 'irish') {
+      return isWhisky && RE_IRISH.test(txt);
+    }
+    if (boost.subFilter === 'champagne') {
+      return (k === '스파클링와인' || cat === 'wine') && RE_CHAMPAGNE.test(txt);
+    }
+    if (boost.subFilter === 'sweet_wine') {
+      if (k === '디저트와인') return true;
+      if (cat !== 'wine') return false;
+      if (RE_SWEET_WINE.test(txt)) return true;
+      const flav = getMergedFlavor?.(w, null, true);
+      return Number(flav?.taste?.['당도']?.val || 0) >= 4;
+    }
   }
 
-  if (boost.type === 'personal') {
-    if (boost.tasteIntent) {
-      const flav = getMergedFlavor(w, null, true);
-      if (!flav?.taste) return 0;
-      let hits = 0, total = 0;
-      for (const [ax, [lo, hi]] of Object.entries(boost.tasteIntent.taste || {})) {
-        const v = Number(flav.taste[ax]?.val || 0);
-        if (v > 0) {
-          total += 1;
-          if (v >= lo && v <= hi) hits += 1;
-        }
-      }
-      return total > 0 ? Math.round((hits / total) * 42) : 0;
-    }
-    if (boost.aroma) {
-      const flav = getMergedFlavor(w, null, true);
-      if (!flav?.aromas?.size) return 0;
-      // Only boost when the target aroma is in the bottle's TOP 3 MAIN aromas (intensity >= 2)
-      const topMain = [...flav.aromas.entries()]
-        .sort((a, b) => (b[1].intensity || 0) - (a[1].intensity || 0))
-        .slice(0, 3);
-      const matchSet = new Set(boost.aroma.match || []);
-      let bestRank = -1;
-      let maxInten = 0;
-      let hitCount = 0;
-      for (let i = 0; i < topMain.length; i++) {
-        const [nm, info] = topMain[i];
-        if (matchSet.has(nm) && (info.intensity || 0) >= 2) {
-          hitCount += 1;
-          if (bestRank < 0) bestRank = i;
-          if (info.intensity > maxInten) maxInten = info.intensity;
-        }
-      }
-      if (bestRank < 0) return 0;
-      const base = bestRank === 0 && maxInten === 3 ? 44 : maxInten === 3 ? 38 : bestRank === 0 ? 32 : 26;
-      return Math.min(48, base + Math.min(6, (hitCount - 1) * 4));
-    }
-    if (userTasteProfile?.totalNotes > 0) {
-      const { bonus, signalCount } = getTasteBonus(w);
-      return Math.max(0, Math.round(bonus * 1.8 + Math.min(8, signalCount * 2)));
-    }
-    return 0;
+  if (boost.kind) {
+    return k === normalizeKindAlias(boost.kind);
   }
-
-  if (boost.type === 'food') {
-    const sub = boost.sub;
-    if (!sub) return 0;
-    let score = 0;
-    const k = String(w.kind || '');
-    if (sub.kinds && sub.kinds.includes(k)) score += 20;
-
-    const pairingText = `${w.pairings || ''} ${bunkerTaste(w)?.pairings || ''} ${w.notes || ''}`.toLowerCase();
-    if (pairingText.trim() && sub.keywords) {
-      let kwHits = 0;
-      for (const kw of sub.keywords) {
-        if (pairingText.includes(kw)) kwHits += 1;
-      }
-      if (kwHits > 0) score += Math.min(18, 10 + kwHits * 4);
-    }
-
-    const flav = getMergedFlavor(w, null, true);
-    if (flav?.taste && sub.taste) {
-      let axHits = 0, axChecked = 0;
-      for (const [ax, [lo, hi]] of Object.entries(sub.taste)) {
-        const v = Number(flav.taste[ax]?.val || 0);
-        if (v > 0) {
-          axChecked += 1;
-          if (v >= lo && v <= hi) axHits += 1;
-        }
-      }
-      if (axChecked > 0) score += Math.round((axHits / axChecked) * 14);
-    }
-    return Math.min(48, score);
+  if (boost.kinds && boost.kinds.length) {
+    const allowed = new Set(boost.kinds.map(normalizeKindAlias));
+    if (allowed.has(k)) return true;
+    return Boolean(boost.category && cat === boost.category);
   }
+  if (boost.category) {
+    return cat === boost.category;
+  }
+  return true;
+}
 
+/**
+ * Cross-palette taste concept mapping covering all 11 drink palettes
+ * (wine, whisky, vodka, gin, rum, tequila, brandy, liqueur, sake, beer, korean).
+ * When an item doesn't have the exact axis name, falls back to its semantic equivalent.
+ */
+const TASTE_CONCEPT_AXES = {
+  당도: ['당도', '단맛', '크림·디저트', '바닐라·카라멜'],
+  단맛: ['단맛', '당도', '크림·디저트', '바닐라·카라멜'],
+  산도: ['산도', '산미', '시트러스', '탄산·청량'],
+  산미: ['산미', '산도', '시트러스'],
+  바디: ['바디', '오크·바디', '오크·숙성', '오크·바닐라'],
+  '오크·바디': ['오크·바디', '바디', '오크·숙성', '오크·바닐라'],
+  타닌: ['타닌', '쓴맛', '스파이시', '스파이스', '허브·비터', '드라이'],
+  스파이시: ['스파이시', '스파이스', '허브·스파이스', '피트', '스모크'],
+  깔끔함: ['깔끔함', '드라이', '부드러움', '탄산·청량'],
+  드라이: ['드라이', '깔끔함'],
+  여운: ['여운', '감칠맛'],
+  '탄산·청량': ['탄산·청량', '산도', '산미', '시트러스', '깔끔함'],
+  '과일·꽃': ['과일·꽃', '향화려함', '플로럴', '열대과일', '건과일'],
+};
+
+function resolveTasteAxisVal(tasteObj, ax) {
+  if (!tasteObj) return 0;
+  const direct = Number(tasteObj[ax]?.val || 0);
+  if (direct > 0) return direct;
+  const aliases = TASTE_CONCEPT_AXES[ax];
+  if (!aliases) return 0;
+  for (const alt of aliases) {
+    const v = Number(tasteObj[alt]?.val || 0);
+    if (v > 0) return v;
+  }
   return 0;
+}
+
+/**
+ * Compute continuous taste-axis fit (-1..+1 average across matched/resolved axes).
+ * In-range = +1, 1 step away = 0, 2+ steps away = proportional mismatch penalty.
+ */
+function computeTasteProfileFit(tasteObj, targetTaste) {
+  if (!tasteObj || !targetTaste) return { fit: 0, checked: 0 };
+  let fitSum = 0;
+  let checked = 0;
+  const usedValues = new Set();
+  for (const [ax, [lo, hi]] of Object.entries(targetTaste)) {
+    const v = resolveTasteAxisVal(tasteObj, ax);
+    if (v > 0) {
+      // Avoid double-counting when two target keys map to the same canonical concept
+      const conceptKey = (TASTE_CONCEPT_AXES[ax]?.[0] || ax) + ':' + lo + '-' + hi;
+      if (usedValues.has(conceptKey)) continue;
+      usedValues.add(conceptKey);
+      checked += 1;
+      if (v >= lo && v <= hi) {
+        fitSum += 1;
+      } else {
+        const dist = v < lo ? (lo - v) : (v - hi);
+        if (dist >= 2) fitSum -= (dist - 1) * 0.85;
+      }
+    }
+  }
+  return { fit: checked > 0 ? fitSum / checked : 0, checked };
+}
+
+/**
+ * Compute strong priority boost score for an item given one or more soft recommendation boosts
+ * (food pairing, aroma, taste intent, personal profile).
+ * Returns a signed number: positive = strong match, negative = explicit mismatch.
+ */
+export function computeBoostScore(w, boosts, { getMergedFlavor, bunkerTaste, getTasteBonus, userTasteProfile }) {
+  const list = Array.isArray(boosts) ? boosts : (boosts ? [boosts] : []);
+  if (!list.length) return 0;
+
+  let total = 0;
+  for (const boost of list) {
+    if (!boost || boost.type === 'kind') continue;
+
+    if (boost.type === 'personal') {
+      if (boost.tasteIntent) {
+        const flav = getMergedFlavor(w, null, true);
+        if (!flav?.taste) continue;
+        const { fit, checked } = computeTasteProfileFit(flav.taste, boost.tasteIntent.taste);
+        if (checked > 0) total += Math.round(fit * 120);
+        continue;
+      }
+      if (boost.aroma) {
+        const flav = getMergedFlavor(w, null, true);
+        if (!flav?.aromas?.size) continue;
+        // Only boost when the target aroma is in the bottle's TOP 3 MAIN aromas (intensity >= 2)
+        const topMain = [...flav.aromas.entries()]
+          .sort((a, b) => (b[1].intensity || 0) - (a[1].intensity || 0))
+          .slice(0, 3);
+        const matchSet = new Set(boost.aroma.match || []);
+        let bestRank = -1;
+        let maxInten = 0;
+        let hitCount = 0;
+        for (let i = 0; i < topMain.length; i++) {
+          const [nm, info] = topMain[i];
+          if (matchSet.has(nm) && (info.intensity || 0) >= 2) {
+            hitCount += 1;
+            if (bestRank < 0) bestRank = i;
+            if (info.intensity > maxInten) maxInten = info.intensity;
+          }
+        }
+        if (bestRank >= 0) {
+          const base = bestRank === 0 && maxInten === 3 ? 130 : maxInten === 3 ? 112 : bestRank === 0 ? 96 : 80;
+          total += Math.min(145, base + Math.min(15, (hitCount - 1) * 8));
+        }
+        continue;
+      }
+      if (userTasteProfile?.totalNotes > 0) {
+        const { bonus, signalCount } = getTasteBonus(w);
+        total += Math.max(0, Math.round(bonus * 3.2 + Math.min(20, signalCount * 4)));
+      }
+      continue;
+    }
+
+    if (boost.type === 'food') {
+      const sub = boost.sub;
+      if (!sub) continue;
+      let score = 0;
+      const k = normalizeKindAlias(w.kind);
+      const flav = getMergedFlavor(w, null, true);
+
+      if (sub.kinds && sub.kinds.includes(k)) score += 75;
+
+      const pairingText = `${w.pairings || ''} ${bunkerTaste(w)?.pairings || ''} ${w.notes || ''}`.toLowerCase();
+      if (pairingText.trim() && sub.keywords) {
+        let kwHits = 0;
+        for (const kw of sub.keywords) {
+          if (pairingText.includes(kw)) kwHits += 1;
+        }
+        if (kwHits > 0) score += Math.min(65, 35 + kwHits * 12);
+      }
+
+      // Cross-palette continuous taste-axis fit (all 11 drink palettes)
+      if (flav?.taste && sub.taste) {
+        const { fit, checked } = computeTasteProfileFit(flav.taste, sub.taste);
+        if (checked > 0) {
+          score += Math.round(fit * 55);
+        }
+      }
+      total += Math.max(-95, Math.min(180, score));
+    }
+  }
+
+  return total;
 }
 
 /**
@@ -489,6 +628,8 @@ export function createSearchOverlay({
   safeGet,
   safeSet,
   getUserTasteProfile,
+  getActiveBoosts,
+  onRemoveBoost,
   onSelectQuery,
   onSelectProduct,
   onSelectBoost,
@@ -557,17 +698,18 @@ export function createSearchOverlay({
     }
     for (const maj of DRINK_TREE) {
       for (const sub of maj.subs) {
+        const subKey = sub.id || sub.kind;
         if (sub.label.toLowerCase().includes(qlBase) || sub.kind.toLowerCase().includes(qlBase) || maj.label.toLowerCase().includes(qlBase)) {
           if (intentSuggestions.length < 2 && !isSensoryQuery) {
             intentSuggestions.push({
               kind: 'drink',
-              id: `${maj.id}:${sub.kind}`,
+              id: `${maj.id}:${subKey}`,
               icon: sub.icon,
-              question: `${sub.label} 종류를 찾으시나요?`,
+              question: `${sub.label}만 모아볼까요?`,
               sub: sub.desc,
             });
           }
-          quickTags.push({ kind: 'drink', majId: maj.id, subKind: sub.kind, icon: sub.icon, label: sub.label });
+          quickTags.push({ kind: 'drink', majId: maj.id, subKind: subKey, icon: sub.icon, label: sub.label });
         }
       }
     }
@@ -702,7 +844,7 @@ export function createSearchOverlay({
           </div>
           <div class="so-sub-chips">
             ${maj.subs.map(s => `
-              <button type="button" class="so-chip-btn" data-drink-sub="${esc(maj.id)}:${esc(s.kind)}">
+              <button type="button" class="so-chip-btn" data-drink-sub="${esc(maj.id)}:${esc(s.id || s.kind)}">
                 <span>${s.icon}</span><span>${esc(s.label)}</span>
               </button>
             `).join('')}
@@ -730,7 +872,21 @@ export function createSearchOverlay({
       `;
     }
 
+    const activeList = getActiveBoosts ? (getActiveBoosts() || []) : [];
+    const activeBubblesHtml = activeList.length
+      ? `<div class="so-active-bubbles">
+          <span class="so-ab-label">적용 중</span>
+          ${activeList.map(b => `
+            <span class="rec-bubble rec-bubble--${esc(b.type)}">
+              <span>${esc(b.badge || b.label)}</span>
+              <button type="button" class="rec-bubble-x" data-so-remove-boost="${esc(b.id)}" aria-label="${esc(b.badge || b.label)} 해제">×</button>
+            </span>
+          `).join('')}
+        </div>`
+      : '';
+
     return `
+      ${activeBubblesHtml}
       ${recentHtml}
       <div class="so-mode-tabs" role="tablist" aria-label="추천 방식 선택">
         <button type="button" role="tab" class="so-mode-tab ${activeTab === 'food' ? 'is-active' : ''}" data-so-tab="food" aria-selected="${activeTab === 'food'}">음식 추천</button>
@@ -821,6 +977,13 @@ export function createSearchOverlay({
     if (foodMaj) { selectedFoodMajor = foodMaj.dataset.foodMajor; renderBody(); return; }
     if (e.target.closest('[data-food-back]')) { selectedFoodMajor = null; renderBody(); return; }
 
+    const remBoost = e.target.closest('[data-so-remove-boost]');
+    if (remBoost) {
+      onRemoveBoost?.(remBoost.dataset.soRemoveBoost);
+      renderBody();
+      return;
+    }
+
     const foodSub = e.target.closest('[data-food-sub]') || e.target.closest('[data-ac-food]');
     if (foodSub) {
       const [mId, sId] = (foodSub.dataset.foodSub || foodSub.dataset.acFood).split(':');
@@ -828,7 +991,7 @@ export function createSearchOverlay({
       const sub = maj?.subs.find(x => x.id === sId);
       if (sub) {
         close();
-        onSelectBoost({ type: 'food', label: `${sub.icon} ${sub.label} 추천`, badge: `${sub.icon} ${sub.label}`, sub });
+        onSelectBoost({ id: `food:${mId}:${sId}`, type: 'food', label: `${sub.icon} ${sub.label} 추천`, badge: `${sub.icon} ${sub.label}`, sub });
       }
       return;
     }
@@ -843,11 +1006,12 @@ export function createSearchOverlay({
       if (maj) {
         close();
         onSelectBoost({
+          id: `drink:${maj.id}:all`,
           type: 'kind',
-          label: `${maj.icon} ${maj.label} 우선 추천`,
+          label: `${maj.icon} ${maj.label} 전체`,
           badge: `${maj.icon} ${maj.label}`,
           category: maj.category,
-          kinds: maj.subs.map(s => s.kind),
+          kinds: [...new Set(maj.subs.map(s => s.kind))],
         });
       }
       return;
@@ -855,17 +1019,19 @@ export function createSearchOverlay({
 
     const drinkSub = e.target.closest('[data-drink-sub]') || e.target.closest('[data-ac-drink]');
     if (drinkSub) {
-      const [mId, kind] = (drinkSub.dataset.drinkSub || drinkSub.dataset.acDrink).split(':');
+      const [mId, subKey] = (drinkSub.dataset.drinkSub || drinkSub.dataset.acDrink).split(':');
       const maj = DRINK_TREE.find(x => x.id === mId);
-      const sub = maj?.subs.find(x => x.kind === kind);
+      const sub = maj?.subs.find(x => (x.id || x.kind) === subKey || x.kind === subKey);
       if (sub) {
         close();
         onSelectBoost({
+          id: `drink:${maj.id}:${sub.id || sub.kind}`,
           type: 'kind',
-          label: `${sub.icon} ${sub.label} 추천`,
+          label: `${sub.icon} ${sub.label}`,
           badge: `${sub.icon} ${sub.label}`,
           category: maj.category,
           kind: sub.kind,
+          subFilter: sub.subFilter || '',
         });
       }
       return;
@@ -873,7 +1039,7 @@ export function createSearchOverlay({
 
     if (e.target.closest('[data-personal-go]')) {
       close();
-      onSelectBoost({ type: 'personal', label: '✨ 내가 좋아할만한 술 추천', badge: '✨ 취향 추천' });
+      onSelectBoost({ id: 'personal:profile', type: 'personal', label: '✨ 내가 좋아할만한 술 추천', badge: '✨ 취향 추천' });
       return;
     }
 
@@ -882,7 +1048,7 @@ export function createSearchOverlay({
       const ti = TASTE_INTENTS.find(x => x.id === tasteBtn.dataset.tasteIntent);
       if (ti) {
         close();
-        onSelectBoost({ type: 'personal', label: `${ti.icon} ${ti.label} 추천`, badge: ti.badge, tasteIntent: ti });
+        onSelectBoost({ id: `taste:${ti.id}`, type: 'personal', label: `${ti.icon} ${ti.label} 추천`, badge: ti.badge, tasteIntent: ti });
       }
       return;
     }
@@ -892,7 +1058,7 @@ export function createSearchOverlay({
       const aroma = FAVORITE_AROMAS.find(x => x.id === aromaBtn.dataset.aromaPick);
       if (aroma) {
         close();
-        onSelectBoost({ type: 'personal', label: `${aroma.icon} ${aroma.label} 향 추천`, badge: `${aroma.icon} ${aroma.label}`, aroma });
+        onSelectBoost({ id: `aroma:${aroma.id}`, type: 'personal', label: `${aroma.icon} ${aroma.label} 향 추천`, badge: `${aroma.icon} ${aroma.label}`, aroma });
       }
       return;
     }

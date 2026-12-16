@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261216a">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261216b">
 </head>
 <body>
   <header>
@@ -37,7 +37,7 @@
       </nav>
       <section class="filters">
         <div class="search-wrap" id="searchWrap">
-          <input id="search" type="search" placeholder="어떤 술을 찾고 계신가요? (이름 · 품종 · 브랜드)" aria-label="검색" autocomplete="off">
+          <input id="search" type="search" placeholder="술 이름, 향·맛(꿀향, 달달한), 음식으로 검색" aria-label="검색" autocomplete="off">
           <div id="searchPopover" class="search-popover" role="region" aria-label="유형별 BEST 빠른 검색" hidden></div>
         </div>
         <select id="type" aria-label="종류"></select>
@@ -68,6 +68,7 @@
         <button type="button" id="excludeStore" class="sale-toggle exclude-store-toggle active" aria-pressed="true" title="특정 매장 직접 방문이 필요한 상품을 목록에서 숨깁니다">매장 방문 제외</button>
         <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향 · 맛으로 고르기</button>
       </section>
+      <div id="recBubbleBar" class="rec-bubble-bar" hidden></div>
       <div id="activeFlavorBar" class="active-flavor-bar" hidden></div>
       <div id="cellarDashboard" hidden></div>
       <div class="list-bar">
@@ -201,7 +202,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261216a"></script>
-  <script defer src="interactive.js?v=20261216a"></script>
+  <script type="module" src="app.js?v=20261216b"></script>
+  <script defer src="interactive.js?v=20261216b"></script>
 </body>
 </html>

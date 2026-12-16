@@ -3650,3 +3650,169 @@ dialog.so-dialog {
     margin: 2px 0 8px;
   }
 }
+
+/* ==========================================================================
+   Multi-Bubble Recommendation / Filter Chips & Honest Empty State Actions
+   ========================================================================== */
+.rec-bubble-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 10px;
+  padding: 2px 0;
+}
+
+.rec-bubble-bar[hidden] {
+  display: none;
+}
+
+.rec-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 7px 0 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sp-ink);
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line-hover);
+  box-shadow: 0 2px 6px rgba(26, 29, 35, 0.04);
+}
+
+.rec-bubble--kind {
+  background: #1a1d23;
+  border-color: #1a1d23;
+  color: #ffffff;
+}
+
+.rec-bubble--food {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+
+.rec-bubble--personal {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #115e59;
+}
+
+.rec-bubble-x {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.rec-bubble--kind .rec-bubble-x {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.rec-bubble-x:hover {
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.rec-bubble--kind .rec-bubble-x:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.rec-bubble-add {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--sp-line-hover);
+  background: transparent;
+  color: var(--sp-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.rec-bubble-add:hover {
+  background: var(--sp-surface);
+  border-color: var(--sp-ink-2);
+  color: var(--sp-ink);
+}
+
+.rec-bubble-clear {
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--sp-ink-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rec-bubble-clear:hover {
+  color: var(--sp-ink);
+  text-decoration: underline;
+}
+
+.so-active-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--sp-line);
+}
+
+.so-ab-label {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--sp-ink-3);
+  margin-right: 2px;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.empty-act-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-line-hover);
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.empty-act-btn:hover {
+  background: var(--sp-porcelain);
+  border-color: var(--sp-ink-2);
+}
+
+.empty-act-btn.is-primary {
+  background: var(--sp-ink);
+  border-color: var(--sp-ink);
+  color: #ffffff;
+}
+
+.empty-act-btn.is-primary:hover {
+  background: #2b313c;
+}

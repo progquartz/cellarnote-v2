@@ -8,6 +8,17 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+if __package__:
+    from .build_pickup_catalog import is_pickup_item
+    from .collectors.dailyshot_tastes import fetch_item_detail
+    from .price_tracker import dailyshot_prices
+else:
+    from build_pickup_catalog import is_pickup_item
+    from collectors.dailyshot_tastes import fetch_item_detail
+    from price_tracker import dailyshot_prices
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = 'data/stock.sqlite'
@@ -43,7 +54,6 @@ def bundle(folder, name):
 
 
 def check_sources(stage, bunker, daily):
-    require('events skipped' not in bunker, 'Event price lookup failed')
     for kind, minimum in [('wine', 9000), ('liquor', 1800)]:
         match = re.search(f'App {kind} events loaded: ([0-9]+)', bunker)
         require(match and int(match[1]) >= minimum, f'Incomplete {kind} prices')
@@ -76,12 +86,89 @@ def check_sources(stage, bunker, daily):
                     f'{prefix} incomplete: {fresh} checked, {known} known, previous {prior}')
 
 
+def discount_changes(previous, current):
+    """Compare displayed whole percentages. Absent offers are not confirmed endings."""
+    old_sales = {key for key, pct in previous.items() if pct}
+    sales = {key for key, pct in current.items() if pct}
+    return {
+        'previous': len(old_sales),
+        'new': len((sales - old_sales) & previous.keys()),
+        'no_previous_price': len(sales - previous.keys()),
+        'ended': len((old_sales - sales) & current.keys()),
+        'rate_changed': sum(previous[k] != current[k] for k in sales & old_sales),
+        'active': len(sales),
+        'unverified': len(old_sales - current.keys()),
+    }
+
+
+def discount_rates(db, schema, source):
+    if source == 'Bottle Bunker':
+        # The pre-migration snapshot contains the old displayed discounts.
+        query = f'SELECT product_id, current_price, base_price FROM {schema}.price_tracker'
+        if 'event_verified' in {row[1] for row in db.execute(f'PRAGMA {schema}.table_info(price_tracker)')}:
+            query += ' WHERE event_verified=1'
+        prices = db.execute(query)
+    else:
+        rows = db.execute(f"""
+            SELECT id, price, benefit_price, discount_percent, service_type, category, name
+            FROM {schema}.dailyshot_items
+            WHERE updated_at=(SELECT MAX(updated_at) FROM {schema}.dailyshot_items)
+              AND status IS NOT NULL AND price>0 AND COALESCE(price_usd,0)=0
+        """)
+        prices = ((key, *dailyshot_prices(price, benefit, pct))
+                  for key, price, benefit, pct, service, category, name in rows
+                  if is_pickup_item(service, category, name))
+    # Round to a whole percentage as in the browser.
+    return {key: int((1 - current / base) * 100 + .5)
+            for key, current, base in prices if base > 0}
+
+
+def recheck_missing_offers(stage):
+    """A missing list entry alone does not establish that a promotion ended."""
+    with sqlite3.connect(stage / DB) as db:
+        db.execute('ATTACH DATABASE ? AS old', (str(ROOT / DB),))
+        previous = discount_rates(db, 'old', 'Dailyshot')
+        stamp = db.execute('SELECT MAX(updated_at) FROM dailyshot_items').fetchone()[0]
+        targets = [row for row in db.execute(
+            'SELECT id,top_product_id,service_type FROM dailyshot_items WHERE updated_at != ? AND top_product_id IS NOT NULL',
+            (stamp,)) if previous.get(row[0])]
+        print('Dailyshot missing discount checks:', len(targets), flush=True)
+
+        def check(row):
+            key, top, _ = row
+            time.sleep(.4)
+            data, status = fetch_item_detail(top, key, retries=1)
+            if status in ('http_403', 'http_429'):
+                raise RuntimeError(f'Dailyshot detail lookup limited: {status}')
+            if not data or (data.get('id'), data.get('top_product_id'), data.get('service_type')) != row:
+                return None
+            if data.get('is_not_expose_to_app') or data.get('time_sale_end_at'):
+                return None
+            if not all(k in data for k in ('price', 'discount_percent', 'max_benefit_price', 'stock', 'status')):
+                return None
+            benefit = data['max_benefit_price'] or {}
+            if not isinstance(benefit, dict) or not (data['price'] or 0) > 0 or data['status'] is None:
+                return None
+            return (data['price'], benefit.get('price'), data['discount_percent'],
+                    data['status'], data['stock'], stamp, key)
+
+        results = []
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for offset in range(0, len(targets), 3):
+                results.extend(r for r in pool.map(check, targets[offset:offset+3]) if r)
+        db.executemany("""UPDATE dailyshot_items SET price=?,benefit_price=?,discount_percent=?,
+                          status=?,stock=?,updated_at=? WHERE id=?""", results)
+        print('Dailyshot verified details:', len(results), '/', len(targets), flush=True)
+
+
 def validate(stage):
     with sqlite3.connect(stage / DB) as db:
         require(db.execute('PRAGMA integrity_check').fetchall() == [('ok',)], 'SQLite integrity')
         db.execute('ATTACH DATABASE ? AS old', (str(ROOT / DB),))
         for name in BUNDLES:
             data = bundle(stage, name)
+            if name == 'prices':
+                shown = {pid: entry[:2] for pid, entry in data.items() if entry[1] > entry[0]}
             if name == 'stock':
                 require(data == {k: [s, t] for k, s, t in db.execute(
                     'SELECT product_id,status,checked_at FROM stock')}, 'Stock mismatch')
@@ -104,21 +191,30 @@ def validate(stage):
             SELECT SUM(o.product_id IS NULL), SUM(o.status='in' AND n.status='out'),
                    SUM(o.status='out' AND n.status='in')
             FROM stock n LEFT JOIN old.stock o USING(product_id)""").fetchone())
-        print('Bottle Bunker price changes, new discounts:', db.execute("""
-            SELECT SUM(n.current_price != o.current_price),
-                   SUM(n.current_price < n.base_price AND o.current_price >= o.base_price)
-            FROM price_tracker n JOIN old.price_tracker o USING(product_id)""").fetchone())
-        print('Dailyshot new IDs, list price changes, sold out, restocked, new discounts:', db.execute("""
+        print('Bottle Bunker price changes:', db.execute("""
+            SELECT COUNT(*) FROM price_tracker n JOIN old.price_tracker o USING(product_id)
+            WHERE n.current_price != o.current_price""").fetchone()[0])
+        print('Dailyshot new IDs, list price changes, sold out, restocked:', db.execute("""
             SELECT SUM(o.id IS NULL), SUM(o.price != n.price),
                    SUM(o.status=0 AND o.stock>0 AND (n.status!=0 OR n.stock=0)),
-                   SUM((o.status!=0 OR o.stock=0) AND n.status=0 AND n.stock>0),
-                   SUM(o.discount_percent=0 AND n.discount_percent>0)
+                   SUM((o.status!=0 OR o.stock=0) AND n.status=0 AND n.stock>0)
             FROM dailyshot_items n LEFT JOIN old.dailyshot_items o USING(id)
             WHERE n.updated_at=(SELECT MAX(updated_at) FROM dailyshot_items)""").fetchone())
+        expected = {pid: [cur, base] for pid, cur, base in db.execute('''SELECT product_id, current_price, base_price FROM price_tracker
+               WHERE base_price > current_price AND event_verified=1''')}
+        require(shown == expected, 'Unverified or missing discount in prices.js')
+        for source in ('Bottle Bunker', 'Dailyshot'):
+            previous = discount_rates(db, 'old', source)
+            current = discount_rates(db, 'main', source)
+            changes = discount_changes(previous, current)
+            print(source, 'discounts by source ID:', changes)
+            require(changes['unverified'] <= max(2, changes['previous'] * .05),
+                    f'{source} discount verification coverage too low')
 
 
 def finish(stage, bunker, daily):
     check_sources(stage, bunker, daily)
+    recheck_missing_offers(stage)
     run(stage, 'collectors/dailyshot_sellers.py --workers 4')
     run(stage, 'collectors/dailyshot_tastes.py --workers 4 --limit 600')
     run(stage, 'build_pickup_catalog.py')

@@ -42,12 +42,16 @@ def fetch_app_events(item_tp='WINE', str_cd='2361'):
         'strCd': str_cd,
     }
     out = {}
+    seen = set()
     while True:
         page = fetch_app(endpoint, query)
         for item in page.get('result_list') or []:
             code = str(item.get('item_cd') or '').strip()
             if not code:
                 continue
+            if 'price' not in item or 'evt_prc' not in item:
+                raise ValueError(f'Missing {item_tp} event price fields')
+            seen.add(code)
             base_prc = int(item.get('price') or 0)
             evt_prc = int(item.get('evt_prc') or 0)
             evt_cd = str(item.get('str_evt_type_cd') or '').strip()
@@ -56,4 +60,6 @@ def fetch_app_events(item_tp='WINE', str_cd='2361'):
         if query['pageNo'] >= int(page.get('totalpage') or 1):
             break
         query['pageNo'] += 1
+    if not out or len(seen) != int(page['totalcnt']):
+        raise ValueError(f'Incomplete {item_tp} event snapshot')
     return out

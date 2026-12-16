@@ -185,11 +185,7 @@ def refresh_catalog_and_stock():
         else:
             other_codes.append(code)
 
-    # Load previous liquor prices (if catalog existed) to preserve base prices across refreshes
-    prev_liq_prices = {}
-    if LIQUOR_CATALOG_PATH.exists():
-        for lw in json.loads(LIQUOR_CATALOG_PATH.read_text(encoding='utf-8').strip().removeprefix('window.LIQUOR_CATALOG=').removesuffix(';')):
-            prev_liq_prices[lw['id']] = int(lw.get('price') or 0)
+    liquor_events = fetch_app_events('LIQUOR', '2361')
 
     # Write dist/liquor_catalog.js
     tmp_cat = LIQUOR_CATALOG_PATH.with_suffix('.tmp')
@@ -200,18 +196,11 @@ def refresh_catalog_and_stock():
     tmp_cat.replace(LIQUOR_CATALOG_PATH)
 
     # Merge liquor stock & price tracker (with live mobile-web event discounts) into SQLite and static JS projections
-    liquor_events = {}
-    try:
-        liquor_events = fetch_app_events('LIQUOR', '2361')
-    except Exception as exc:
-        print(f'App liquor events skipped: {exc}', flush=True)
     price_updates = []
     for w in catalog:
-        if w['price'] <= 0:
-            continue
         code = w['id'].removeprefix('liquor-')
         ob, oe, _ = liquor_events.get(code, (0, 0, ''))
-        price_updates.append((w['id'], prev_liq_prices.get(w['id'], w['price']), w['price'], ob, oe))
+        price_updates.append((w['id'], w['price'], ob, oe))
     catalog_prices = {w['id']: w['price'] for w in catalog}
     wine_cat_path = ROOT / 'dist' / 'catalog.js'
     if wine_cat_path.exists():
@@ -223,6 +212,8 @@ def refresh_catalog_and_stock():
         db.execute("DELETE FROM stock WHERE product_id LIKE 'liquor-%'")
         db.executemany('INSERT OR REPLACE INTO stock VALUES(?,?,?,?,?,?)', stock_rows)
         update_price_tracker(db, price_updates)
+        db.execute("DELETE FROM price_tracker WHERE product_id LIKE 'liquor-%' "
+                   "AND product_id NOT IN (SELECT product_id FROM stock)")
         total_p, disc_p = export_prices_js(db, catalog_prices)
         print(f'Exported dist/prices.js: {total_p} price updates ({disc_p} discounted)', flush=True)
         db.commit()

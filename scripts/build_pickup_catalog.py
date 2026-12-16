@@ -17,12 +17,23 @@ from pathlib import Path
 import re
 import sqlite3
 
+if __package__:
+    from .price_tracker import dailyshot_prices
+else:
+    from price_tracker import dailyshot_prices
+
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / 'data' / 'stock.sqlite'
 DIST = ROOT / 'dist'
 
 DOMESTIC_SERVICE_TYPES = {0, 1, 2, 3, 7, 9, 10}
 EXCLUDED_DS_CATEGORIES = {'식품', '주류 용품', '', None}
+
+
+def is_pickup_item(service, category, name):
+    return (service in DOMESTIC_SERVICE_TYPES and category not in EXCLUDED_DS_CATEGORIES
+            and '테스트' not in (name or '') and '설명회' not in (name or ''))
+
 
 NOISE_PATTERNS = [
     r'\[[^\]]*\]',
@@ -186,12 +197,6 @@ def ds_pickup_label(service_type, store_region=''):
     return '데일리샷 픽업', 'nationwide'
 
 
-def calc_ds_base_price(price, discount_pct):
-    if price and discount_pct and 1 <= discount_pct < 90:
-        return int(round(price / (1 - discount_pct / 100.0) / 100.0) * 100)
-    return price
-
-
 def price_ratio_ok(p1, p2, max_ratio=2.2):
     if not (p1 > 0 and p2 > 0):
         return True
@@ -283,19 +288,12 @@ def main():
          vivino, rev_rate, rev_cnt, sales_cnt,
          vol_txt, img, tags_json, seller_id) = r
 
-        if st not in DOMESTIC_SERVICE_TYPES:
-            continue
-        if ds_cat in EXCLUDED_DS_CATEGORIES:
-            continue
-        if '테스트' in (name or '') or '설명회' in (name or ''):
+        if not is_pickup_item(st, ds_cat, name):
             continue
 
         key = top_id or ds_id
         in_stock = (status == 0 and (stock_qty is None or stock_qty > 0))
-        eff_price = int(benefit_price) if (benefit_price and 0 < benefit_price < price) else int(price)
-        base_price = calc_ds_base_price(int(price), int(disc_pct or 0))
-        if eff_price < price and base_price <= eff_price:
-            base_price = int(price)
+        eff_price, base_price = dailyshot_prices(price, benefit_price, disc_pct)
         s_region = seller_regions.get(int(seller_id), '') if (seller_id and st in STORE_SERVICE_TYPES) else ''
 
         cand = {

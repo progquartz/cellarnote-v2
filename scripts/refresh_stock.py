@@ -74,18 +74,10 @@ def refresh():
             scope, qty = '2361', None
         rows.append((w['id'], code, scope, state, qty, checked))
     # Fetch official Bottle Bunker mobile-web live prices & active event discounts (Jamsil strCd=2361)
-    wine_events = {}
-    liquor_events = {}
-    try:
-        wine_events = fetch_app_events('WINE', '2361')
-        print(f'App wine events loaded: {len(wine_events)} items', flush=True)
-    except Exception as exc:
-        print(f'App wine events skipped: {exc}', flush=True)
-    try:
-        liquor_events = fetch_app_events('LIQUOR', '2361')
-        print(f'App liquor events loaded: {len(liquor_events)} items', flush=True)
-    except Exception as exc:
-        print(f'App liquor events skipped: {exc}', flush=True)
+    wine_events = fetch_app_events('WINE', '2361')
+    liquor_events = fetch_app_events('LIQUOR', '2361')
+    print(f'App wine events loaded: {len(wine_events)} items', flush=True)
+    print(f'App liquor events loaded: {len(liquor_events)} items', flush=True)
 
     price_updates = []
     catalog_prices = {}
@@ -97,8 +89,7 @@ def refresh():
             continue
         lp = live_prices.get(code, 0)
         ob, oe, _ = wine_events.get(code, (0, 0, ''))
-        if lp > 0 or ob > 0 or oe > 0:
-            price_updates.append((w['id'], cp, lp, ob, oe))
+        price_updates.append((w['id'], lp, ob, oe))
     liq_path = ROOT / 'dist/liquor_catalog.js'
     if liq_path.exists():
         for lw in json.loads(liq_path.read_text().strip().removeprefix('window.LIQUOR_CATALOG=').removesuffix(';')):
@@ -106,8 +97,7 @@ def refresh():
             catalog_prices[lw['id']] = cp
             code = lw['id'].removeprefix('liquor-')
             ob, oe, _ = liquor_events.get(code, (0, 0, ''))
-            if ob > 0 or oe > 0:
-                price_updates.append((lw['id'], cp, cp, ob, oe))
+            price_updates.append((lw['id'], cp, ob, oe))
 
     (ROOT/'data').mkdir(exist_ok=True)
     with sqlite3.connect(ROOT/'data/stock.sqlite') as db:

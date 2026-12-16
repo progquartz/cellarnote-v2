@@ -128,6 +128,8 @@ def fetch_page(page, page_size=100, retries=4):
 
 
 def row_from_item(item, ts):
+    if not all(field in item for field in ('price', 'benefit_price', 'discount_percent', 'status')):
+        raise ValueError(f"Missing Dailyshot price or status field for {item.get('id')}")
     tags = item.get('tags')
     tags_json = json.dumps(tags, ensure_ascii=False) if tags else '[]'
     raw_json = None

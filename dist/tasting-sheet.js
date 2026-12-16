@@ -1,4 +1,5 @@
 import { friendlyError, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
+import { getAromaColor } from './share-card.js?v=20261215a';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -1496,9 +1497,81 @@ export function renderSavedNote(note) {
     </article>`;
 }
 
+const TASTING_MODE_KEY = 'cellarnote-tasting-mode-v1';
+const TASTING_ONBOARD_KEY = 'cellarnote-tasting-onboard-v1';
+
+// Specialized/jargon aromas hidden in Beginner (Simple) Mode so beginners see ~20-30 familiar aromas
+const ADVANCED_AROMA_NAMES = new Set([
+  '버섯', '흙', '흙·어시', '흙·항아리', '굴', '소금', '미네랄', '미네랄·소금',
+  '돌·자갈', '시가', '시가·란시오', '가죽', '종이상자', '낙엽', '채소', '풀',
+  '요오드·정로환', '안젤리카·뿌리', '고수(코리앤더)', '아니스·감초', '약초·비터',
+  '삼나무(다루)', '빵', '우유', '바다소금', '솔잎·유칼립투스', '솔잎·허브', '대나무',
+  '떡(모찌)', '누룩(코지)', '감자·크리미', '호밀·빵',
+]);
+
+const SIMPLE_REACTIONS = [
+  { tenths: 10, mood: 'low', icon: '😖', label: '별로예요' },
+  { tenths: 20, mood: 'meh', icon: '😐', label: '아쉬워요' },
+  { tenths: 30, mood: 'ok', icon: '🙂', label: '무난해요' },
+  { tenths: 40, mood: 'good', icon: '😊', label: '또 마실래요' },
+  { tenths: 50, mood: 'love', icon: '😍', label: '인생술!' },
+];
+
+const SIMPLE_SITUATION_TAGS = [
+  { icon: '🍷', label: '혼술' },
+  { icon: '💕', label: '데이트' },
+  { icon: '🎉', label: '친구 모임' },
+  { icon: '🎁', label: '선물 추천' },
+  { icon: '👍', label: '가성비 최고' },
+  { icon: '🔁', label: '재구매' },
+];
+
+function getSimpleTasteQuestions(profileId, profile) {
+  const byProfile = {
+    wine: [
+      { key: '당도', title: '달콤함', tone: 'sweet', opts: [[1, '안 달아요'], [3, '적당'], [5, '달달해요']] },
+      { key: '산도', title: '상큼함', tone: 'acid', opts: [[1, '부드러움'], [3, '적당'], [5, '상큼·새콤']] },
+      { key: '타닌', title: '떫은맛', tone: 'tannin', opts: [[1, '안 떫어요'], [3, '살짝'], [5, '떫은 편']] },
+      { key: '바디', title: '무게감', tone: 'body', opts: [[1, '가벼워요'], [3, '보통'], [5, '묵직해요']] },
+    ],
+    whisky: [
+      { key: '단맛', title: '달콤함', tone: 'sweet', opts: [[1, '드라이'], [3, '적당'], [5, '달콤해요']] },
+      { key: '스파이시', title: '목넘김', tone: 'tannin', opts: [[1, '부드러움'], [3, '적당'], [5, '화끈해요']] },
+      { key: '피트', title: '스모키', tone: 'body', opts: [[1, '없어요'], [3, '은은함'], [5, '진한 훈연']] },
+      { key: '오크·바디', title: '무게감', tone: 'body', opts: [[1, '가벼워요'], [3, '보통'], [5, '묵직해요']] },
+    ],
+    sake: [
+      { key: '단맛', title: '달콤함', tone: 'sweet', opts: [[1, '드라이'], [3, '적당'], [5, '달콤해요']] },
+      { key: '산미', title: '상큼함', tone: 'acid', opts: [[1, '부드러움'], [3, '적당'], [5, '상큼해요']] },
+      { key: '향화려함', title: '향', tone: 'tannin', opts: [[1, '은은함'], [3, '적당'], [5, '화려해요']] },
+      { key: '바디', title: '무게감', tone: 'body', opts: [[1, '깔끔함'], [3, '보통'], [5, '묵직해요']] },
+    ],
+    beer: [
+      { key: '탄산·청량', title: '청량감', tone: 'acid', opts: [[1, '부드러움'], [3, '적당'], [5, '톡 쏘는']] },
+      { key: '쓴맛', title: '쓴맛', tone: 'tannin', opts: [[1, '안 써요'], [3, '적당'], [5, '쌉싸름']] },
+      { key: '홉·향', title: '향·풍미', tone: 'sweet', opts: [[1, '깔끔함'], [3, '적당'], [5, '향긋·진함']] },
+      { key: '바디', title: '무게감', tone: 'body', opts: [[1, '가벼워요'], [3, '보통'], [5, '묵직해요']] },
+    ],
+    korean: [
+      { key: '단맛', title: '달콤함', tone: 'sweet', opts: [[1, '안 달아요'], [3, '적당'], [5, '달달해요']] },
+      { key: '산미', title: '새콤함', tone: 'acid', opts: [[1, '부드러움'], [3, '적당'], [5, '새콤해요']] },
+      { key: '깔끔함', title: '목넘김', tone: 'tannin', opts: [[1, '구수·진함'], [3, '적당'], [5, '깔끔해요']] },
+      { key: '바디', title: '무게감', tone: 'body', opts: [[1, '가벼워요'], [3, '보통'], [5, '묵직해요']] },
+    ],
+  };
+  if (byProfile[profileId]) return byProfile[profileId];
+  const tones = ['sweet', 'acid', 'tannin', 'body'];
+  return (profile.tasteRows || []).slice(0, 4).map((r, i) => ({
+    key: r.key,
+    title: r.key,
+    tone: tones[i % tones.length],
+    opts: [[1, r.low || '약함'], [3, '적당'], [5, r.high || '강함']],
+  }));
+}
+
 export function mountTastingSheet(
   container,
-  { wine, nextNumber, initialNote = null, officialPairings = [], officialProfile = null, onSubmit, onCancel }
+  { wine, nextNumber, initialNote = null, officialPairings = [], officialProfile = null, hintAromas = [], onSubmit, onCancel }
 ) {
   const profileId = initialNote?.profileType || profileKeyForItem(wine);
   const profile = SHEET_PROFILES[profileId] || SHEET_PROFILES.wine;
@@ -1579,6 +1652,113 @@ export function mountTastingSheet(
 
   const colorMap = new Map(profile.colors.map(c => [c.hex.toLowerCase(), c.name]));
   const officialAromaHint = officialProfile?.aromas ? `보틀벙커 공식 향: ${officialProfile.aromas}` : '';
+  const hintAromaSet = new Set((hintAromas || []).map(x => String(x || '').trim()).filter(Boolean));
+  const simpleAromas = profile.aromas.filter(a => !ADVANCED_AROMA_NAMES.has(a.name));
+  const simpleQuestions = getSimpleTasteQuestions(profileId, profile);
+  const savedMode = safeGet(TASTING_MODE_KEY, '');
+  let sheetMode = savedMode === 'detail' || savedMode === 'simple' ? savedMode : 'simple';
+  let showModeOnboard = !safeGet(TASTING_ONBOARD_KEY, '');
+
+  function nearestReactionTenths(t) {
+    if (t <= 15) return 10;
+    if (t <= 25) return 20;
+    if (t <= 35) return 30;
+    if (t <= 44) return 40;
+    return 50;
+  }
+
+function simplePosPctForVal(v) {
+  const n = Number(v || 0);
+  if (n <= 0) return 50;
+  return Math.max(0, Math.min(100, ((n - 1) / 4) * 100));
+}
+
+  function buildSimplePaneHtml() {
+    const activeReact = nearestReactionTenths(state.ratings.overall);
+    const hasHintMatches = simpleAromas.some(a => hintAromaSet.has(a.name));
+    return `
+      <div class="ts-simple-pane" id="tsSimplePane" ${sheetMode === 'simple' ? '' : 'hidden'}>
+        <section class="ts-simple-sec">
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">01</span><strong>이 술 어땠나요?</strong></div>
+            <span class="ts-simple-star-pill">
+              <button type="button" class="ts-sp-step" data-simple-step="-5" aria-label="별점 0.5 낮추기">−</button>
+              <b id="tsSimpleStarVal">★ ${formatTenths(state.ratings.overall)}</b>
+              <button type="button" class="ts-sp-step" data-simple-step="5" aria-label="별점 0.5 높이기">+</button>
+            </span>
+          </div>
+          <div class="ts-react-row">
+            ${SIMPLE_REACTIONS.map(r => `
+              <button type="button" class="ts-react-btn is-mood-${r.mood} ${activeReact === r.tenths ? 'is-on' : ''}" data-simple-react="${r.tenths}" aria-pressed="${activeReact === r.tenths}">
+                <span class="ts-react-icon">${r.icon}</span>
+                <span class="ts-react-label">${r.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <section class="ts-simple-sec">
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">02</span><strong>입안 느낌</strong></div>
+            <small>원하는 위치에 핀을 톡 꽂아보세요</small>
+          </div>
+          <div class="ts-simple-taste-list">
+            ${simpleQuestions.map(q => {
+              const cur = Number(state.taste[q.key] || 0);
+              const pct = simplePosPctForVal(cur);
+              return `
+                <div class="ts-simple-taste-row" data-simple-slider="${esc(q.key)}">
+                  <span class="ts-st-title">${esc(q.title)}</span>
+                  <div class="ts-grad-wrap">
+                    <div class="ts-grad-track is-tone-${esc(q.tone || 'body')} ${cur > 0 ? 'has-val' : ''}" data-grad-track="${esc(q.key)}" role="slider" tabindex="0" aria-label="${esc(q.title)}" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${cur > 0 ? cur : ''}" style="--pos:${pct.toFixed(1)}%">
+                      <div class="ts-grad-bar"></div>
+                      <span class="ts-grad-ripple" aria-hidden="true"></span>
+                      <span class="ts-grad-pin" aria-hidden="true"><i class="ts-pin-head"></i><i class="ts-pin-stem"></i></span>
+                    </div>
+                    <div class="ts-grad-labels">
+                      <span>${esc(q.opts[0][1])}</span>
+                      <span>${esc(q.opts[2][1])}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="ts-simple-sec ts-simple-sec--aroma">
+          <div class="ts-watercolor-bg" id="tsWatercolorBg" aria-hidden="true"></div>
+          <div class="ts-simple-head">
+            <div class="ts-simple-title"><span class="ts-step-num">03</span><strong>기억에 남는 향</strong></div>
+            <small id="tsSimpleAromaCount">${state.aromas.size ? `${state.aromas.size}개 선택됨` : (hasHintMatches ? '💡 표시는 이 술의 대표 향' : '느껴진 향을 톡톡 선택')}</small>
+          </div>
+          <div class="ts-simple-aroma-pills">
+            ${simpleAromas.map(a => {
+              const isHint = hintAromaSet.has(a.name);
+              const isSel = state.aromas.has(a.name);
+              return `
+                <button type="button" class="ts-aroma ts-simple-apill ${isSel ? 'selected' : ''} ${isHint ? 'is-hint' : ''}" data-aroma="${esc(a.name)}" aria-pressed="${isSel}" title="${isHint ? '이 술에서 자주 느껴지는 대표 향' : esc(a.name)}">
+                  <span class="ts-ap-ico">${a.svg || esc(a.emoji || '')}</span>
+                  <span class="ts-ap-name">${esc(a.name)}</span>
+                  ${isHint ? '<span class="ts-ap-hint" aria-hidden="true">💡</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="ts-simple-sec ts-simple-sec--memo">
+          <div class="ts-simple-memo-bar">
+            <input type="text" class="ts-simple-memo-inp" id="tsSimpleMemo" value="${esc(state.memo)}" placeholder="한 줄 메모 (예: 고기랑 딱! 다음에 또 살 듯)" aria-label="한 줄 메모">
+            <button type="button" class="ts-simple-photo-mini ${state.photoDataUrl ? 'has-img' : ''}" id="tsSimplePhotoBtn" title="${state.photoDataUrl ? '사진 변경' : '사진 첨부'}" aria-label="사진 첨부">
+              ${state.photoDataUrl ? `<img src="${esc(state.photoDataUrl)}" alt="첨부 사진">` : '📷'}
+            </button>
+            <button type="button" class="ts-sp-photo-del-mini" id="tsSimplePhotoClear" aria-label="사진 삭제" ${state.photoDataUrl ? '' : 'hidden'}>×</button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
 
   function buildHtml() {
     const colorName = colorMap.get(String(state.color).toLowerCase()) || ALL_COLOR_BY_HEX.get(String(state.color).toLowerCase()) || '직접 선택';
@@ -1597,7 +1777,18 @@ export function mountTastingSheet(
       <form id="taste" class="ts-card" novalidate>
         <div class="ts-ribbon" aria-hidden="true"><span>${esc(profile.ribbon)}</span></div>
         <div class="ts-content">
-          ${restoredDraft ? `<div class="ts-draft-bar" id="tsDraftBar"><span>작성 중이던 임시 저장 내용을 불러왔습니다.</span><button type="button" id="tsClearDraftBtn">초안 비우기</button></div>` : ''}
+          <div class="ts-mode-bar" role="tablist" aria-label="시음 기록 방식 선택">
+            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'simple' ? 'is-active' : ''}" data-ts-mode="simple" aria-selected="${sheetMode === 'simple'}">🌱 간편 기록</button>
+            <button type="button" role="tab" class="ts-mode-btn ${sheetMode === 'detail' ? 'is-active' : ''}" data-ts-mode="detail" aria-selected="${sheetMode === 'detail'}">🍷 상세 기록</button>
+          </div>
+          ${showModeOnboard ? `
+            <div class="ts-onboard-tip" id="tsModeOnboard" role="note">
+              <span>💡 처음 기록하시나요? 쉬운 <strong>간편 기록</strong>과 전문가용 <strong>상세 기록</strong>을 위 버튼으로 언제든 바꿀 수 있어요.</span>
+              <button type="button" class="ts-onboard-ok" id="tsOnboardOk">알겠어요</button>
+            </div>
+          ` : ''}
+          ${buildSimplePaneHtml()}
+          <div class="ts-detail-pane" id="tsDetailPane" ${sheetMode === 'detail' ? '' : 'hidden'}>
           <div class="ts-topbar">
             <label class="ts-inline-field ts-date-field">
               <span class="ts-key">TASTING DATE</span>
@@ -1838,6 +2029,7 @@ export function mountTastingSheet(
             </div>
             <textarea class="ts-note-pad" name="memo" rows="4" placeholder="처음 느낀 향, 입안에서의 변화, 피니시와 여운 등을 적어보세요…">${esc(state.memo)}</textarea>
           </section>
+          </div>
 
           <div class="ts-submit-bar">
             <p role="status" id="message" class="ts-status"></p>
@@ -1871,9 +2063,136 @@ export function mountTastingSheet(
     if (clearBtn) clearBtn.hidden = state.ratings[key] === null;
   }
 
+  function syncSimpleRatingUI() {
+    const valEl = form.querySelector('#tsSimpleStarVal');
+    if (valEl) valEl.textContent = `★ ${formatTenths(state.ratings.overall)}`;
+    const activeReact = nearestReactionTenths(state.ratings.overall);
+    form.querySelectorAll('[data-simple-react]').forEach(btn => {
+      const on = Number(btn.dataset.simpleReact) === activeReact;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function syncSimpleTasteUI() {
+    form.querySelectorAll('[data-grad-track]').forEach(track => {
+      const k = track.dataset.gradTrack;
+      const cur = Number(state.taste[k] || 0);
+      track.classList.toggle('has-val', cur > 0);
+      track.setAttribute('aria-valuenow', cur > 0 ? String(cur) : '');
+      if (cur > 0) track.style.setProperty('--pos', `${simplePosPctForVal(cur).toFixed(1)}%`);
+    });
+  }
+
+  function syncSimplePhotoUI() {
+    const btn = form.querySelector('#tsSimplePhotoBtn');
+    const delBtn = form.querySelector('#tsSimplePhotoClear');
+    if (btn) {
+      btn.classList.toggle('has-img', Boolean(state.photoDataUrl));
+      btn.innerHTML = state.photoDataUrl
+        ? `<img src="${esc(state.photoDataUrl)}" alt="첨부 사진">`
+        : '📷';
+    }
+    if (delBtn) delBtn.hidden = !state.photoDataUrl;
+  }
+
+  function dismissModeOnboard() {
+    if (!showModeOnboard) return;
+    showModeOnboard = false;
+    safeSet(TASTING_ONBOARD_KEY, '1');
+    form.querySelector('#tsModeOnboard')?.remove();
+  }
+
+  function setSheetMode(nextMode) {
+    if (nextMode !== 'simple' && nextMode !== 'detail') return;
+    sheetMode = nextMode;
+    safeSet(TASTING_MODE_KEY, nextMode);
+    dismissModeOnboard();
+    const sPane = form.querySelector('#tsSimplePane');
+    const dPane = form.querySelector('#tsDetailPane');
+    if (sPane) sPane.hidden = nextMode !== 'simple';
+    if (dPane) dPane.hidden = nextMode !== 'detail';
+    form.querySelectorAll('[data-ts-mode]').forEach(btn => {
+      const on = btn.dataset.tsMode === nextMode;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    const sMemo = form.querySelector('#tsSimpleMemo');
+    if (nextMode === 'simple') {
+      if (sMemo && form.elements.memo) sMemo.value = form.elements.memo.value;
+      syncSimpleRatingUI();
+      syncSimpleTasteUI();
+      syncAromaUI();
+      syncSimplePhotoUI();
+    } else {
+      if (sMemo && form.elements.memo) form.elements.memo.value = sMemo.value;
+      syncStarControl('overall');
+      syncTasteUI();
+      syncAromaUI();
+    }
+  }
+
   function setRatingTenths(key, nextTenths) {
     state.ratings[key] = nextTenths === null ? null : Math.max(0, Math.min(50, Math.round(nextTenths)));
+    if (key === 'overall') syncSimpleRatingUI();
     syncStarControl(key);
+  }
+
+  const wcCoords = new Map();
+  let lastWcX = 50, lastWcY = 50;
+
+  function pickWatercolorSpot(name) {
+    if (wcCoords.has(name)) return wcCoords.get(name);
+    let x = 20 + Math.random() * 60;
+    let y = 18 + Math.random() * 64;
+    // Try up to 4 times so consecutive drops spread naturally across the canvas
+    for (let i = 0; i < 4; i++) {
+      const cx = 14 + Math.random() * 72;
+      const cy = 16 + Math.random() * 68;
+      if (Math.hypot(cx - lastWcX, cy - lastWcY) > 22) {
+        x = cx;
+        y = cy;
+        break;
+      }
+    }
+    lastWcX = x;
+    lastWcY = y;
+    const spot = { x: Math.round(x), y: Math.round(y), size: 155 + Math.round(Math.random() * 75) };
+    wcCoords.set(name, spot);
+    return spot;
+  }
+
+  function syncWatercolorBg({ animateNew = true } = {}) {
+    const bg = form.querySelector('#tsWatercolorBg');
+    if (!bg) return;
+    // Fade out removed aroma blooms
+    bg.querySelectorAll('.ts-wc-bloom[data-wc-aroma]').forEach(el => {
+      const nm = el.dataset.wcAroma;
+      if (!state.aromas.has(nm) && !el.dataset.leaving) {
+        el.dataset.leaving = '1';
+        el.classList.add('is-leaving');
+        setTimeout(() => el.remove(), 420);
+      }
+    });
+    // Spawn bloom + water-drop ripple for newly added aromas
+    for (const nm of state.aromas) {
+      const existing = [...bg.querySelectorAll('.ts-wc-bloom')].find(el => el.dataset.wcAroma === nm && !el.dataset.leaving);
+      if (existing) continue;
+      const color = getAromaColor(nm);
+      const { x, y, size } = pickWatercolorSpot(nm);
+      const bloom = document.createElement('span');
+      bloom.className = animateNew ? 'ts-wc-bloom is-blooming' : 'ts-wc-bloom';
+      bloom.dataset.wcAroma = nm;
+      bloom.style.cssText = `left:${x}%;top:${y}%;width:${size}px;height:${size}px;--wc:${color}`;
+      bg.appendChild(bloom);
+      if (animateNew) {
+        const wave = document.createElement('span');
+        wave.className = 'ts-wc-wave';
+        wave.style.cssText = `left:${x}%;top:${y}%;--wc:${color}`;
+        bg.appendChild(wave);
+        setTimeout(() => wave.remove(), 950);
+      }
+    }
   }
 
   function syncAromaUI() {
@@ -1888,18 +2207,28 @@ export function mountTastingSheet(
     pills.innerHTML = [...state.aromas]
       .map(a => `<button type="button" class="ts-selected-pill" data-remove-aroma="${esc(a)}">${esc(a)} ×</button>`)
       .join('');
+    const simpleCnt = form.querySelector('#tsSimpleAromaCount');
+    if (simpleCnt) {
+      simpleCnt.textContent = state.aromas.size
+        ? `${state.aromas.size}개 선택됨`
+        : (simpleAromas.some(a => hintAromaSet.has(a.name)) ? '💡 표시는 이 술의 대표 향' : '느껴진 향을 톡톡 선택');
+    }
+    syncWatercolorBg({ animateNew: true });
   }
+  syncWatercolorBg({ animateNew: false });
 
   function syncTasteUI() {
     form.querySelectorAll('.ts-taste-box').forEach(btn => {
       const k = btn.dataset.tasteKey;
       const lvl = Number(btn.dataset.tasteVal);
-      const on = state.taste[k] === lvl;
+      const rounded = state.taste[k] ? Math.round(Number(state.taste[k])) : 0;
+      const on = rounded === lvl;
       btn.classList.toggle('checked', on);
       btn.setAttribute('aria-pressed', String(on));
     });
     const wrap = form.querySelector('#tsRadarWrap');
     wrap.innerHTML = renderRadarSvg(state.taste, true, profile.radarOrder);
+    syncSimpleTasteUI();
   }
 
   function setPhotoFile(file) {
@@ -1934,6 +2263,7 @@ export function mountTastingSheet(
         box.appendChild(clearBtn);
       }
       img.src = state.photoDataUrl;
+      syncSimplePhotoUI();
     };
     reader.readAsDataURL(file);
   }
@@ -1953,6 +2283,7 @@ export function mountTastingSheet(
       div.innerHTML = '<strong>사진을 넣어주세요</strong><small>클릭하거나 이미지를 끌어다 놓기</small>';
       box.appendChild(div);
     }
+    syncSimplePhotoUI();
   }
 
   form.querySelectorAll('[data-star-group]').forEach(picker => {
@@ -2072,7 +2403,169 @@ export function mountTastingSheet(
     }
   });
 
+  const simpleMemoEl = form.querySelector('#tsSimpleMemo');
+  simpleMemoEl?.addEventListener('input', () => {
+    if (form.elements.memo) form.elements.memo.value = simpleMemoEl.value;
+    scheduleDraftSave();
+  });
+
+  // Free-placement pin-drop + smooth drag on gradient taste continuum tracks
+  form.querySelectorAll('[data-grad-track]').forEach(track => {
+    const key = track.dataset.gradTrack;
+    let dragging = false;
+    let draggedMoved = false;
+    let startX = 0;
+    let lastX = 0;
+    let prevVal = 0;
+    let dropTimer = 0;
+
+    function valFromClientX(clientX) {
+      const r = track.getBoundingClientRect();
+      if (!r.width) return 3;
+      const ratio = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      return Math.round((1 + ratio * 4) * 10) / 10;
+    }
+
+    function triggerPinDropAnim() {
+      if (dropTimer) clearTimeout(dropTimer);
+      track.classList.remove('is-dropping');
+      void track.offsetWidth;
+      track.classList.add('is-dropping');
+      dropTimer = setTimeout(() => track.classList.remove('is-dropping'), 460);
+    }
+
+    track.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true;
+      draggedMoved = false;
+      startX = e.clientX;
+      lastX = e.clientX;
+      prevVal = Number(state.taste[key] || 0);
+      try { track.setPointerCapture(e.pointerId); } catch {}
+    });
+    track.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      if (Math.abs(e.clientX - startX) > 4) {
+        draggedMoved = true;
+        track.classList.add('is-dragging');
+      }
+      if (!draggedMoved) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      const tilt = Math.max(-14, Math.min(14, dx * 1.4));
+      track.style.setProperty('--tilt', `${tilt.toFixed(1)}deg`);
+      const next = valFromClientX(e.clientX);
+      if (state.taste[key] !== next) {
+        state.taste[key] = next;
+        syncTasteUI();
+        scheduleDraftSave();
+      }
+    });
+    const endDrag = e => {
+      if (!dragging) return;
+      dragging = false;
+      track.classList.remove('is-dragging');
+      track.style.setProperty('--tilt', '0deg');
+      const next = valFromClientX(e.clientX);
+      const r = track.getBoundingClientRect();
+      const prevPx = prevVal > 0 ? r.left + ((prevVal - 1) / 4) * r.width : -999;
+      if (!draggedMoved && prevVal > 0 && Math.abs(e.clientX - prevPx) <= 13) {
+        state.taste[key] = 0;
+        syncTasteUI();
+      } else {
+        state.taste[key] = next;
+        syncTasteUI();
+        triggerPinDropAnim();
+      }
+      scheduleDraftSave();
+    };
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', () => {
+      dragging = false;
+      track.classList.remove('is-dragging');
+      track.style.setProperty('--tilt', '0deg');
+    });
+    track.addEventListener('keydown', e => {
+      const cur = Number(state.taste[key] || 3);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.taste[key] = Math.min(5, Math.round((cur + 0.5) * 10) / 10);
+        syncTasteUI();
+        triggerPinDropAnim();
+        scheduleDraftSave();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.taste[key] = Math.max(1, Math.round((cur - 0.5) * 10) / 10);
+        syncTasteUI();
+        triggerPinDropAnim();
+        scheduleDraftSave();
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        state.taste[key] = 0;
+        syncTasteUI();
+        scheduleDraftSave();
+      }
+    });
+  });
+
   form.addEventListener('click', e => {
+    const modeBtn = e.target.closest('[data-ts-mode]');
+    if (modeBtn) {
+      setSheetMode(modeBtn.dataset.tsMode);
+      return;
+    }
+    if (e.target.closest('#tsOnboardOk')) {
+      dismissModeOnboard();
+      return;
+    }
+    const reactBtn = e.target.closest('[data-simple-react]');
+    if (reactBtn) {
+      setRatingTenths('overall', Number(reactBtn.dataset.simpleReact));
+      syncStarControl('overall');
+      return;
+    }
+    const spStep = e.target.closest('[data-simple-step]');
+    if (spStep) {
+      setRatingTenths('overall', (state.ratings.overall || 40) + Number(spStep.dataset.simpleStep));
+      syncStarControl('overall');
+      return;
+    }
+    const sTasteBtn = e.target.closest('[data-simple-taste-key]');
+    if (sTasteBtn) {
+      const trk = sTasteBtn.closest('[data-grad-track]');
+      if (trk?.dataset.handledPtr) return;
+      const k = sTasteBtn.dataset.simpleTasteKey;
+      const lvl = Number(sTasteBtn.dataset.simpleTasteVal);
+      state.taste[k] = state.taste[k] === lvl ? 0 : lvl;
+      syncTasteUI();
+      return;
+    }
+    const sTagBtn = e.target.closest('[data-simple-tag]');
+    if (sTagBtn) {
+      const tag = sTagBtn.dataset.simpleTag;
+      const memoEl = form.querySelector('#tsSimpleMemo');
+      if (memoEl) {
+        const cur = memoEl.value.trim();
+        const token = `#${tag}`;
+        if (cur.includes(token)) {
+          memoEl.value = cur.replace(token, '').replace(/\s{2,}/g, ' ').trim();
+          sTagBtn.classList.remove('is-on');
+        } else {
+          memoEl.value = cur ? `${cur} ${token}` : token;
+          sTagBtn.classList.add('is-on');
+        }
+        if (form.elements.memo) form.elements.memo.value = memoEl.value;
+      }
+      return;
+    }
+    if (e.target.closest('#tsSimplePhotoBtn')) {
+      photoInput?.click();
+      return;
+    }
+    if (e.target.closest('#tsSimplePhotoClear')) {
+      clearPhoto();
+      return;
+    }
     const stepBtn = e.target.closest('[data-step]');
     if (stepBtn) {
       const picker = stepBtn.closest('[data-star-group]');

@@ -9,7 +9,7 @@ import {
  syncGoogleDrive,
  wasDriveLinked,
 } from './gdrive.js?v=20261207g';
-import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261215a';
+import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261216j';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
  compileSearchQuery,
@@ -1823,6 +1823,10 @@ function openTastingPopup(w,editingNote=null){
  const t=bunkerTaste(w);
  const lp=liquorProfile(w);
  const officialPairings=(t?.pairings||'').split(',').map(s=>s.trim()).filter(Boolean);
+ const mergedFlav=getMergedFlavor(w,null,true);
+ const hintAromas=mergedFlav?.aromas?.size
+  ?[...mergedFlav.aromas.entries()].sort((a,b)=>(b[1].intensity||0)-(a[1].intensity||0)).slice(0,4).map(([nm])=>nm)
+  :[];
  $('#tastingDialogTitle').textContent=(editingNote?'시음 노트 수정':'시음 노트 작성')+' · '+w.name;
  mountTastingSheet(host,{
   wine:w,
@@ -1830,6 +1834,7 @@ function openTastingPopup(w,editingNote=null){
   initialNote:editingNote,
   officialPairings,
   officialProfile:lp,
+  hintAromas,
   onSubmit:async entry=>{
    await save(entry);
    dlg.close();

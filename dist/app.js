@@ -35,7 +35,7 @@ import {
  toggleWishlistItem,
 } from './insights.js?v=20261215a';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
-import {computeBoostScore,createSearchOverlay,matchesDrinkBoost} from './search-overlay.js?v=20261216b';
+import {computeBoostScore,createSearchOverlay,findFoodBoostByKey,matchesDrinkBoost,resolveDrinkPairings} from './search-overlay.js?v=20261217h';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -1791,16 +1791,14 @@ function renderBunkerTaste(w){
   ['바디',t?.body,'라이트','풀'],
  ];
  const hasScores=axes.some(a=>a[1]>=1&&a[1]<=5);
- const pairings=(t?.pairings||'').split(',').map(s=>s.trim()).filter(Boolean);
- if(!hasScores&&!pairings.length&&!noteText)return '';
+ if(!hasScores&&!noteText)return '';
  const meters=hasScores?'<div class="bb-meters">'+axes.map(([label,val,low,high])=>{
   const score=Number(val)||0;
   const dots=[1,2,3,4,5].map(i=>'<i class="bb-dot '+(i<=score?'on':'')+'"></i>').join('');
   return '<div class="bb-row"><strong>'+label+'</strong><span class="bb-pole low">'+low+'</span><span class="bb-dots" aria-label="'+label+' '+(score?score+'/5':'미제공')+'">'+dots+'</span><span class="bb-pole high">'+high+'</span><span class="bb-val">'+(score?score+'/5':'—')+'</span></div>';
  }).join('')+'</div>':'';
- const pairingHtml=pairings.length?'<div class="bb-pairings"><small>추천 페어링</small><div class="bb-tags">'+pairings.map(p=>'<span class="bb-tag">'+esc(p)+'</span>').join('')+'</div></div>':'';
  const noteHtml=noteText?'<p class="bb-note">'+esc(noteText)+'</p>':'';
- return '<section class="bb-profile"><div class="bb-head"><strong>보틀벙커 공식 맛 평가</strong>'+(hasScores?'<small>1~5단계</small>':'')+'</div>'+meters+pairingHtml+noteHtml+'</section>';
+ return '<section class="bb-profile"><div class="bb-head"><strong>보틀벙커 공식 맛 평가</strong>'+(hasScores?'<small>1~5단계</small>':'')+'</div>'+meters+noteHtml+'</section>';
 }
 async function openWine(w,{fromHistory=false}={}){
  if(!w)return;
@@ -1836,7 +1834,8 @@ function openTastingPopup(w,editingNote=null){
  const host=$('#tastingHost');
  const t=bunkerTaste(w);
  const lp=liquorProfile(w);
- const officialPairings=(t?.pairings||'').split(',').map(s=>s.trim()).filter(Boolean);
+ const resolvedPair=resolveDrinkPairings(w,{getMergedFlavor,bunkerTaste,liquorProfile});
+ const officialPairings=resolvedPair.items.map(x=>x.label);
  const mergedFlav=getMergedFlavor(w,null,true);
  const hintAromas=mergedFlav?.aromas?.size
   ?[...mergedFlav.aromas.entries()].sort((a,b)=>(b[1].intensity||0)-(a[1].intensity||0)).slice(0,4).map(([nm])=>nm)
@@ -1866,6 +1865,20 @@ function openTastingPopup(w,editingNote=null){
  host.scrollTop=0;
 }
 $('#tastingDialog').onclose=()=>{$('#tastingHost').innerHTML=''};
+function renderDetailPairingBox(w){
+ const res=resolveDrinkPairings(w,{getMergedFlavor,bunkerTaste,liquorProfile});
+ if(!res?.items?.length)return '';
+ const badgeCls=res.source==='official'?'is-official':res.source==='extracted'?'is-extracted':'is-inferred';
+ return '<section class="bb-taste pair-detail-box">'
+  +'<div class="bb-head"><strong>어울리는 음식 · 페어링</strong><span class="pair-src-badge '+badgeCls+'">'+esc(res.sourceLabel)+'</span></div>'
+  +'<div class="pair-chip-row">'
+   +res.items.map(it=>it.foodKey
+    ?'<button type="button" class="pair-chip is-clickable" data-pair-food="'+esc(it.foodKey)+'" title="'+esc(it.label)+'에 어울리는 술 더 보기"><span>'+it.icon+'</span><span>'+esc(it.label)+'</span><i aria-hidden="true">→</i></button>'
+    :'<span class="pair-chip"><span>'+it.icon+'</span><span>'+esc(it.label)+'</span></span>'
+   ).join('')
+  +'</div>'
+ +'</section>';
+}
 function renderExtractedFlavorBox(w,personalNotes){
  const merged=getMergedFlavor(w,personalNotes,true);
  if(!merged||!merged.aromas.size)return '';
@@ -2158,6 +2171,7 @@ function detail(w,{fromHistory=false}={}){
   +'</section>'
   +(isLiq?renderLiquorProfile(w):renderBunkerTaste(w))
   +renderExtractedFlavorBox(w,sorted)
+  +renderDetailPairingBox(w)
   +renderSimilarSection(w)
   +factsHtml;
  if(!wasOpen){
@@ -2168,6 +2182,19 @@ function detail(w,{fromHistory=false}={}){
  }
  if(!wasOpen||prevId!==w.id){$('#inside').scrollTop=0;$('#detail').scrollTop=0}
  $('#inside').onclick=e=>{
+  const pairBtn=e.target.closest('[data-pair-food]');
+  if(pairBtn){
+   const boost=findFoodBoostByKey(pairBtn.dataset.pairFood);
+   if(boost){
+    $('#detail').close();
+    addRecBoost(boost);
+    page=0;visibleCount=pageSize;
+    render();
+    window.scrollTo({top:0,behavior:'smooth'});
+    showToast(boost.badge+'에 잘 어울리는 술을 모았어요',{type:'info',duration:2600});
+   }
+   return;
+  }
   const simBtn=e.target.closest('[data-sim-open]');
   if(simBtn){
    const target=byId.get(simBtn.dataset.simOpen);

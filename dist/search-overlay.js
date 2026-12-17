@@ -21,23 +21,35 @@ export const FOOD_TREE = [
     subs: [
       { id: 'steak', label: '소고기 · 스테이크', icon: '🥩', desc: '묵직한 레드 · 버번 · 셰리 싱글몰트',
         kinds: ['레드와인', '싱글몰트위스키', '버번위스키'],
-        keywords: ['스테이크', '소고기', '비프', '한우', '육류', '바비큐', '그릴'],
+        keywords: ['스테이크', '소고기', '비프', '한우', '등심', '안심', '육류', '그릴'],
         taste: { 바디: [4, 5], 타닌: [3, 5], 당도: [1, 2], '오크·바디': [4, 5] } },
       { id: 'pork', label: '삼겹살 · 돼지구이', icon: '🥓', desc: '상큼한 화이트 · 소주 · 라거 · 레드',
         kinds: ['레드와인', '화이트와인', '증류주', '라거', '스파클링와인'],
-        keywords: ['돼지', '삼겹', '바비큐', '구이', '육류'],
+        keywords: ['돼지', '삼겹', '목살', '돼지 갈비', '바비큐', '바베큐', '구이'],
         taste: { 산도: [3, 5], 당도: [1, 2], '탄산·청량': [4, 5], 깔끔함: [4, 5] } },
-      { id: 'lamb', label: '양고기 · 갈비', icon: '🍖', desc: '쉬라즈 · 까베르네 · 피트 위스키',
+      { id: 'gopchang', label: '소곱창 · 막창', icon: '🔥', desc: '고산도 스파클링 · 화이트 · 증류식 소주 · 하이볼',
+        kinds: ['스파클링와인', '화이트와인', '증류주', '라거', '하이볼'],
+        keywords: ['곱창', '막창', '대창', '내장', '구이'],
+        taste: { 산도: [4, 5], 당도: [1, 2], '탄산·청량': [4, 5], 깔끔함: [4, 5] } },
+      { id: 'lamb', label: '양고기 · 양갈비', icon: '🍖', desc: '쉬라즈 · 까베르네 · 피트 위스키',
         kinds: ['레드와인', '싱글몰트위스키'],
-        keywords: ['양고기', '램', '갈비', '육류', '스테이크', '향신료'],
+        keywords: ['양고기', '양갈비', '램', '갈비', '향신료'],
         taste: { 바디: [4, 5], 타닌: [4, 5], 당도: [1, 2], 스파이시: [3, 5] } },
+      { id: 'duck', label: '오리구이 · 훈제오리', icon: '🦆', desc: '피노누아 · 로제 · 셰리 캐스크 · 준마이',
+        kinds: ['레드와인', '로제와인', '싱글몰트위스키', '일본술'],
+        keywords: ['오리', '오리 스테이크', '훈제오리', '덕', '가금류'],
+        taste: { 산도: [3, 5], 바디: [2, 4], 당도: [1, 2], 타닌: [2, 3] } },
+      { id: 'stew', label: '소고기 스튜 · 찜', icon: '🥘', desc: '보르도 · 바롤로 · 스타우트 · 셰리 위스키',
+        kinds: ['레드와인', '싱글몰트위스키', '브랜디', '에일'],
+        keywords: ['스튜', '소고기 스튜', '라구', '브레이징', '갈비찜', '장조림'],
+        taste: { 바디: [4, 5], 타닌: [3, 5], 여운: [4, 5], 당도: [1, 2] } },
       { id: 'chicken', label: '치킨 · 닭요리', icon: '🍗', desc: '스파클링 · 라거 · IPA · 소비뇽 블랑',
         kinds: ['스파클링와인', '라거', '에일', '화이트와인', '로제와인'],
-        keywords: ['치킨', '닭', '가금류', '튀김'],
+        keywords: ['치킨', '후라이드', '닭', '가금류', '튀김'],
         taste: { 산도: [4, 5], 당도: [1, 2], '탄산·청량': [4, 5], '홉·향': [3, 5] } },
       { id: 'charcuterie', label: '샤퀴테리 · 하몽', icon: '🧀', desc: '피노누아 · 리오하 · 스파클링 · 진',
         kinds: ['레드와인', '스파클링와인', '로제와인', '주정강화와인', '진'],
-        keywords: ['하몽', '샤퀴테리', '살라미', '햄', '치즈'],
+        keywords: ['하몽', '샤퀴테리', '살라미', '프로슈토', '햄', '콜드컷'],
         taste: { 산도: [3, 5], 바디: [2, 4], 당도: [1, 2] } },
     ],
   },
@@ -52,16 +64,24 @@ export const FOOD_TREE = [
         taste: { 산도: [4, 5], 당도: [1, 2], 깔끔함: [4, 5], 향화려함: [3, 5] } },
       { id: 'yakitori', label: '야키토리 · 꼬치', icon: '🍢', desc: '하이볼용 위스키 · 사케 · 피노누아 · 에일',
         kinds: ['블렌디드위스키', '일본위스키', '일본술', '에일', '레드와인'],
-        keywords: ['야키토리', '꼬치', '구이', '닭', '가금류'],
+        keywords: ['야키토리', '꼬치', '구이', '닭', '이자카야'],
         taste: { 바디: [2, 4], 당도: [1, 2], 감칠맛: [3, 5] } },
       { id: 'tempura', label: '튀김 · 덴푸라', icon: '🍤', desc: '스파클링 · 드라이 화이트 · 라거 · 진',
         kinds: ['스파클링와인', '화이트와인', '라거', '진', '일본술'],
-        keywords: ['튀김', '덴푸라', '해산물', '치킨'],
+        keywords: ['튀김', '덴푸라', '가라아게', '피시앤칩스', '새우튀김'],
         taste: { 산도: [4, 5], 당도: [1, 2], '탄산·청량': [4, 5], 드라이: [4, 5] } },
       { id: 'nabe', label: '나베 · 전골', icon: '🍲', desc: '감칠맛 준마이 사케 · 약주 · 부드러운 화이트',
         kinds: ['일본술', '약주', '청주', '화이트와인', '증류주'],
-        keywords: ['나베', '전골', '국물', '해산물', '일식'],
+        keywords: ['나베', '전골', '스키야키', '샤브샤브', '국물', '어묵탕'],
         taste: { 감칠맛: [3, 5], 바디: [2, 4], 당도: [1, 2] } },
+      { id: 'unagi', label: '장어구이 · 덮밥', icon: '🍱', desc: '숙성 사케 · 피노누아 · 오크 샤르도네 · 셰리 위스키',
+        kinds: ['일본술', '레드와인', '화이트와인', '싱글몰트위스키', '약주'],
+        keywords: ['장어', '우나기', '덮밥', '데리야키', '민물장어'],
+        taste: { 바디: [3, 5], 감칠맛: [4, 5], 여운: [3, 5], 당도: [2, 3] } },
+      { id: 'ramen', label: '라멘 · 우동 · 소바', icon: '🍜', desc: '라거 · 하이볼 · 깔끔한 혼죠조 사케 · 증류주',
+        kinds: ['라거', '일본술', '하이볼', '블렌디드위스키', '증류주'],
+        keywords: ['라멘', '우동', '소바', '면요리', '돈코츠'],
+        taste: { '탄산·청량': [4, 5], 깔끔함: [4, 5], 당도: [1, 2] } },
     ],
   },
   {
@@ -71,20 +91,32 @@ export const FOOD_TREE = [
     subs: [
       { id: 'jeon', label: '전 · 부침개', icon: '🥞', desc: '막걸리 · 약주 · 드라이 스파클링',
         kinds: ['발효주', '약주', '청주', '스파클링와인', '화이트와인'],
-        keywords: ['전', '부침', '튀김', '한식'],
+        keywords: ['전', '파전', '부침', '빈대떡', '굴전', '튀김'],
         taste: { '곡물·누룩': [3, 5], 산미: [3, 5], 산도: [4, 5] } },
-      { id: 'bossam', label: '보쌈 · 수육', icon: '🍖', desc: '증류식 소주 · 막걸리 · 피노누아 · 로제',
+      { id: 'bossam', label: '보쌈 · 족발', icon: '🍖', desc: '증류식 소주 · 막걸리 · 피노누아 · 로제',
         kinds: ['증류주', '발효주', '약주', '레드와인', '로제와인'],
-        keywords: ['보쌈', '수육', '돼지', '한식'],
-        taste: { 깔끔함: [3, 5], 산도: [3, 5] } },
-      { id: 'spicy_kr', label: '매콤한 볶음 · 찜', icon: '🌶️', desc: '달콤한 리슬링 · 모스카토 · 막걸리 · 라거',
-        kinds: ['화이트와인', '발효주', '라거', '로제와인', '스파클링와인'],
-        keywords: ['매운', '한식', '아시안', '스파이시', '돼지'],
-        taste: { 당도: [2, 5], 산도: [3, 5], 단맛: [3, 5] } },
+        keywords: ['보쌈', '족발', '수육', '돼지', '편육'],
+        taste: { 깔끔함: [3, 5], 산도: [3, 5], 바디: [2, 4] } },
       { id: 'bulgogi', label: '불고기 · 갈비찜', icon: '🥘', desc: '부드러운 메를로 · 말벡 · 오크 소주 · 버번',
         kinds: ['레드와인', '증류주', '버번위스키', '약주'],
-        keywords: ['불고기', '갈비', '소고기', '한식', '육류'],
-        taste: { 바디: [3, 5], 당도: [1, 3] } },
+        keywords: ['불고기', '양념 소 갈비', '갈비찜', '떡갈비', '소고기'],
+        taste: { 바디: [3, 5], 당도: [1, 3], 타닌: [2, 4] } },
+      { id: 'spicy_kr', label: '제육 · 매운 볶음', icon: '🌶️', desc: '달콤한 리슬링 · 모스카토 · 막걸리 · 라거',
+        kinds: ['화이트와인', '발효주', '라거', '로제와인', '스파클링와인'],
+        keywords: ['제육', '제육 불고기', '매운', '볶음', '주꾸미', '낙지볶음'],
+        taste: { 당도: [2, 5], 산도: [3, 5], 단맛: [3, 5] } },
+      { id: 'tteokbokki', label: '떡볶이 · 분식', icon: '🍢', desc: '스파클링 · 모스카토 · 막걸리 · 에일 · 사이더',
+        kinds: ['스파클링와인', '발효주', '라거', '사이더', '로제와인'],
+        keywords: ['떡볶이', '분식', '순대', '어묵', '매콤'],
+        taste: { 당도: [2, 4], '탄산·청량': [4, 5], 산도: [3, 5] } },
+      { id: 'dakbal', label: '닭발 · 매운 국물안주', icon: '🔥', desc: '증류식 소주 · 막걸리 · 라거 · 오프드라이 화이트',
+        kinds: ['증류주', '발효주', '라거', '화이트와인'],
+        keywords: ['닭발', '닭볶음탕', '찌개', '매운탕', '해물탕', '국물'],
+        taste: { 깔끔함: [4, 5], '탄산·청량': [4, 5], 당도: [2, 4] } },
+      { id: 'yukhoe', label: '육회 · 육사시미', icon: '🥩', desc: '증류식 소주 · 약주 · 샴페인 · 피노누아',
+        kinds: ['증류주', '약주', '스파클링와인', '레드와인', '일본술'],
+        keywords: ['육회', '육사시미', '카르파치오', '타르타르', '생고기'],
+        taste: { 깔끔함: [4, 5], 산도: [3, 5], 바디: [2, 3], 당도: [1, 2] } },
     ],
   },
   {
@@ -94,47 +126,78 @@ export const FOOD_TREE = [
     subs: [
       { id: 'mala', label: '마라 · 사천요리', icon: '🌶️', desc: '백주(고량주) · 오프드라이 화이트 · IPA · 라거',
         kinds: ['중국술', '화이트와인', '에일', '라거', '스파클링와인'],
-        keywords: ['중식', '마라', '아시안', '향신료', '매운'],
+        keywords: ['마라', '마라탕', '마라샹궈', '사천', '훠궈', '향신료'],
         taste: { 향화려함: [4, 5], 당도: [2, 4], '홉·향': [3, 5] } },
       { id: 'tangsuyuk', label: '탕수육 · 깐풍기', icon: '🍗', desc: '연태고량주 · 스파클링 · 라거 · 리슬링',
         kinds: ['중국술', '스파클링와인', '라거', '화이트와인'],
-        keywords: ['중식', '튀김', '돼지', '치킨', '아시안'],
+        keywords: ['탕수육', '깐풍기', '유린기', '중식', '튀김'],
         taste: { 산도: [4, 5], '탄산·청량': [4, 5] } },
+      { id: 'dongpo', label: '동파육 · 중식 고기', icon: '🍖', desc: '고량주 · 묵직한 레드 · 셰리 위스키 · 소흥주',
+        kinds: ['중국술', '레드와인', '싱글몰트위스키', '브랜디'],
+        keywords: ['동파육', '어향육사', '고추잡채', '중식', '돼지'],
+        taste: { 바디: [4, 5], 여운: [4, 5], 스파이시: [3, 5] } },
       { id: 'lamb_skewer', label: '양꼬치 · 향신료', icon: '🍢', desc: '중국술(백주) · 라거 · 쉬라즈 · 스파이시 럼',
         kinds: ['중국술', '라거', '레드와인', '에일'],
-        keywords: ['양고기', '중식', '향신료', '구이'],
+        keywords: ['양꼬치', '양고기', '쯔란', '향신료', '구이'],
         taste: { 스파이시: [3, 5], '탄산·청량': [4, 5], 바디: [3, 5] } },
+      { id: 'dimsum', label: '딤섬 · 만두', icon: '🥟', desc: '샴페인 · 맑은 사케 · 약주 · 라거 · 화이트',
+        kinds: ['스파클링와인', '일본술', '화이트와인', '라거', '중국술'],
+        keywords: ['딤섬', '만두', '교자', '샤오롱바오', '중식'],
+        taste: { 산도: [3, 5], 깔끔함: [4, 5], 바디: [1, 3], 당도: [1, 2] } },
       { id: 'asian', label: '태국 · 베트남 요리', icon: '🍜', desc: '소비뇽 블랑 · 리슬링 · 로제 · 라거 · 진',
         kinds: ['화이트와인', '로제와인', '라거', '진'],
-        keywords: ['아시안', '태국', '베트남', '해산물', '향신료'],
-        taste: { 산도: [4, 5], 시트러스: [4, 5] } },
+        keywords: ['아시안', '태국', '베트남', '팟타이', '쌀국수', '커리', '고수'],
+        taste: { 산도: [4, 5], 시트러스: [4, 5], 당도: [2, 3] } },
     ],
   },
   {
     id: 'cheese',
-    label: '치즈 · 파스타',
+    label: '치즈',
     icon: '🧀',
     subs: [
       { id: 'soft_cheese', label: '브리 · 까망베르', icon: '🧀', desc: '샤르도네 · 샴페인 · 피노누아',
         kinds: ['화이트와인', '스파클링와인', '레드와인'],
-        keywords: ['치즈', '브리', '크림'],
-        taste: { 산도: [3, 5], 바디: [2, 4] } },
+        keywords: ['브리', '까망베르', '연성 치즈', '크림 치즈', '치즈'],
+        taste: { 산도: [3, 5], 바디: [2, 4], 당도: [1, 2] } },
       { id: 'hard_cheese', label: '숙성 치즈 · 파르미지아노', icon: '🧀', desc: '바롤로 · 까베르네 · 싱글몰트 · 꼬냑',
         kinds: ['레드와인', '싱글몰트위스키', '브랜디', '주정강화와인'],
-        keywords: ['치즈', '숙성', '견과'],
+        keywords: ['파르미지아노', '파마산', '고다', '체다', '숙성 치즈', '치즈'],
         taste: { 바디: [4, 5], 여운: [4, 5], 타닌: [3, 5], 당도: [1, 2] } },
       { id: 'blue_cheese', label: '블루치즈 · 고르곤졸라', icon: '🧀', desc: '포트와인 · 소테른/디저트 · 셰리 위스키 · 꼬냑',
         kinds: ['주정강화와인', '디저트와인', '싱글몰트위스키', '브랜디'],
-        keywords: ['블루치즈', '치즈', '디저트', '꿀'],
+        keywords: ['블루치즈', '고르곤졸라', '로크포르', '치즈', '꿀'],
         taste: { 당도: [4, 5], 단맛: [4, 5], 바디: [4, 5] } },
+      { id: 'fresh_cheese', label: '리코타 · 페타 · 염소치즈', icon: '🥗', desc: '소비뇽 블랑 · 로제 · 스파클링 · 진',
+        kinds: ['화이트와인', '로제와인', '스파클링와인', '진'],
+        keywords: ['리코타', '페타', '고트', '염소치즈', '부라타', '모짜렐라'],
+        taste: { 산도: [4, 5], 당도: [1, 2], 바디: [1, 3] } },
+    ],
+  },
+  {
+    id: 'western',
+    label: '양식',
+    icon: '🍝',
+    subs: [
       { id: 'tomato_pasta', label: '토마토 파스타 · 피자', icon: '🍕', desc: '산지오베제/이탈리아 레드 · 로제 · 라거',
         kinds: ['레드와인', '로제와인', '스파클링와인', '라거'],
-        keywords: ['파스타', '피자', '토마토', '이탈리'],
+        keywords: ['파스타', '피자', '토마토', '볼로네제', '마르게리타'],
         taste: { 산도: [4, 5], 바디: [3, 4], 당도: [1, 2] } },
       { id: 'cream_pasta', label: '크림 · 오일 파스타', icon: '🍝', desc: '오크 샤르도네 · 피노그리지오 · 스파클링',
         kinds: ['화이트와인', '스파클링와인'],
-        keywords: ['파스타', '크림', '리조또', '해산물'],
+        keywords: ['크림 파스타', '오일 파스타', '까르보나라', '봉골레', '알리오'],
         taste: { 산도: [3, 5], 바디: [3, 4], 당도: [1, 2] } },
+      { id: 'risotto', label: '리조또 · 버섯 요리', icon: '🍄', desc: '피노누아 · 네비올로 · 오크 샤르도네 · 사케',
+        kinds: ['레드와인', '화이트와인', '일본술'],
+        keywords: ['리조또', '버섯', '트러플', '포르치니', '뇨끼'],
+        taste: { 바디: [3, 4], 감칠맛: [4, 5], 여운: [3, 5], 당도: [1, 2] } },
+      { id: 'salad', label: '샐러드 · 카나페 · 브루스케타', icon: '🥗', desc: '소비뇽 블랑 · 프로세코 · 로제 · 진토닉',
+        kinds: ['화이트와인', '스파클링와인', '로제와인', '진', '내츄럴와인'],
+        keywords: ['샐러드', '카나페', '브루스케타', '애피타이저', '식전', '브런치'],
+        taste: { 산도: [4, 5], 바디: [1, 2], 당도: [1, 2], 깔끔함: [4, 5] } },
+      { id: 'gambas', label: '감바스 · 타파스', icon: '🍤', desc: '까바 · 화이트 · 로제 · 드라이 셰리 · 진',
+        kinds: ['스파클링와인', '화이트와인', '로제와인', '주정강화와인', '진'],
+        keywords: ['감바스', '타파스', '올리브오일', '바게트', '스페인'],
+        taste: { 산도: [4, 5], 바디: [2, 3], 당도: [1, 2] } },
     ],
   },
   {
@@ -142,37 +205,49 @@ export const FOOD_TREE = [
     label: '해산물',
     icon: '🦐',
     subs: [
-      { id: 'oyster', label: '생굴 · 조개 · 갑각류', icon: '🦪', desc: '샤블리 · 소비뇽 블랑 · 샴페인 · 진',
+      { id: 'oyster', label: '생굴 · 조개', icon: '🦪', desc: '샤블리 · 소비뇽 블랑 · 샴페인 · 진',
         kinds: ['화이트와인', '스파클링와인', '일본술', '진'],
-        keywords: ['굴', '조개', '해산물', '새우', '갑각류'],
+        keywords: ['굴', '생굴', '오이스터', '조개', '바지락', '가리비'],
         taste: { 산도: [4, 5], 당도: [1, 2], 드라이: [4, 5] } },
+      { id: 'lobster', label: '랍스터 · 새우 · 전복', icon: '🦞', desc: '오크 샤르도네 · 샴페인 · 준마이다이긴죠',
+        kinds: ['화이트와인', '스파클링와인', '일본술', '로제와인'],
+        keywords: ['랍스터', '바닷가재', '전복', '새우', '꽃게', '대게', '갑각류'],
+        taste: { 바디: [3, 4], 산도: [3, 5], 여운: [4, 5], 당도: [1, 2] } },
       { id: 'salmon', label: '연어 · 참치', icon: '🐟', desc: '피노누아 · 로제 · 샤르도네 · 사케 · 보드카',
         kinds: ['화이트와인', '로제와인', '레드와인', '일본술', '보드카'],
-        keywords: ['연어', '참치', '생선', '해산물'],
+        keywords: ['연어', '참치', '마구로', '생선', '해산물'],
         taste: { 산도: [3, 5], 바디: [2, 3], 당도: [1, 2], 깔끔함: [4, 5] } },
       { id: 'grilled_fish', label: '구운 생선 · 해물찜', icon: '🐟', desc: '바디감 있는 화이트 · 준마이 · 증류식 소주',
         kinds: ['화이트와인', '일본술', '증류주', '약주'],
-        keywords: ['생선', '해산물', '구이'],
+        keywords: ['생선구이', '구운 생선', '흰살 생선', '해물찜', '아구찜'],
         taste: { 산도: [3, 5], 바디: [3, 4], 당도: [1, 2] } },
+      { id: 'octopus', label: '문어 · 오징어 숙회', icon: '🐙', desc: '알바리뇨 · 스파클링 · 드라이 사케 · 증류식 소주',
+        kinds: ['화이트와인', '스파클링와인', '일본술', '증류주', '약주'],
+        keywords: ['문어', '오징어', '숙회', '쭈꾸미', '낙지', '한치'],
+        taste: { 산도: [4, 5], 깔끔함: [4, 5], 바디: [1, 3], 당도: [1, 2] } },
     ],
   },
   {
     id: 'snack',
-    label: '과자 · 스낵',
+    label: '스낵 · 홈파티',
     icon: '🥨',
     subs: [
-      { id: 'chips', label: '감자칩 · 나초 · 프레첼', icon: '🥨', desc: '스파클링 · 라거 · 하이볼 · 데킬라',
-        kinds: ['스파클링와인', '라거', '에일', '데킬라', '하이볼'],
-        keywords: ['스낵', '타파스', '튀김', '피자'],
-        taste: { '탄산·청량': [4, 5], 산도: [4, 5], 시트러스: [3, 5] } },
-      { id: 'nuts', label: '견과류 · 올리브', icon: '🥜', desc: '위스키 · 브랜디 · 진 · 드라이 화이트',
+      { id: 'taco', label: '타코 · 나초 · 멕시칸', icon: '🌮', desc: '데킬라 · 메즈칼 · 라거 · IPA · 하이볼',
+        kinds: ['데킬라', '메즈칼', '라거', '에일', '하이볼'],
+        keywords: ['타코', '나초', '멕시칸', '브리또', '퀘사디아', '살사'],
+        taste: { 시트러스: [4, 5], '탄산·청량': [4, 5], 스파이시: [3, 5] } },
+      { id: 'chips', label: '감자칩 · 팝콘 · 프레첼', icon: '🥨', desc: '스파클링 · 라거 · 하이볼 · 보드카',
+        kinds: ['스파클링와인', '라거', '하이볼', '보드카', '사이더'],
+        keywords: ['감자칩', '팝콘', '프레첼', '스낵', '과자', '크래커'],
+        taste: { '탄산·청량': [4, 5], 산도: [4, 5], 깔끔함: [4, 5] } },
+      { id: 'nuts', label: '견과류 · 올리브', icon: '🥜', desc: '위스키 · 브랜디 · 진 · 포트/셰리',
         kinds: ['싱글몰트위스키', '블렌디드위스키', '버번위스키', '브랜디', '진', '주정강화와인'],
-        keywords: ['견과', '올리브', '치즈', '아몬드'],
+        keywords: ['견과류', '올리브', '아몬드', '피스타치오', '호두'],
         taste: { '오크·바디': [3, 5], 여운: [4, 5] } },
-      { id: 'jerky', label: '육포 · 건어물', icon: '🦑', desc: '버번 · 블렌디드 위스키 · 라거 · 증류식 소주',
-        kinds: ['버번위스키', '블렌디드위스키', '라거', '증류주'],
-        keywords: ['육포', '건어물', '안주', '바비큐'],
-        taste: { 스파이시: [3, 5], '탄산·청량': [4, 5] } },
+      { id: 'jerky', label: '육포 · 건어물 · 먹태', icon: '🦑', desc: '버번 · 블렌디드 위스키 · 라거 · 증류식 소주',
+        kinds: ['버번위스키', '블렌디드위스키', '라거', '증류주', '하이볼'],
+        keywords: ['육포', '건어물', '먹태', '노가리', '쥐포', '오징어'],
+        taste: { 스파이시: [3, 5], '탄산·청량': [4, 5], 바디: [3, 5] } },
     ],
   },
   {
@@ -180,18 +255,26 @@ export const FOOD_TREE = [
     label: '과일 · 디저트',
     icon: '🍰',
     subs: [
-      { id: 'chocolate', label: '다크 초콜릿', icon: '🍫', desc: '셰리 싱글몰트 · 포트와인 · 다크 럼 · 꼬냑 · 스타우트',
+      { id: 'chocolate', label: '다크 초콜릿 · 브라우니', icon: '🍫', desc: '셰리 싱글몰트 · 포트와인 · 다크 럼 · 꼬냑 · 스타우트',
         kinds: ['싱글몰트위스키', '주정강화와인', '럼', '브랜디', '에일'],
-        keywords: ['초콜릿', '디저트', '카카오', '커피'],
+        keywords: ['다크 초콜릿', '초콜릿', '브라우니', '카카오', '가나슈'],
         taste: { 바디: [4, 5], 단맛: [3, 5], '오크·바디': [4, 5], '오크·숙성': [4, 5] } },
       { id: 'cake', label: '케이크 · 타르트', icon: '🍰', desc: '모스카토 · 디저트와인 · 크림/커피 리큐르 · 로제',
         kinds: ['디저트와인', '스파클링와인', '리큐르', '로제와인', '주정강화와인'],
-        keywords: ['디저트', '케이크', '과일', '크림'],
+        keywords: ['케이크', '타르트', '마카롱', '페이스트리', '디저트'],
         taste: { 당도: [4, 5], '크림·디저트': [3, 5] } },
+      { id: 'cheesecake', label: '치즈케이크 · 티라미수', icon: '🍮', desc: '디저트와인 · 커피 리큐르 · 셰리 · 다크 럼',
+        kinds: ['디저트와인', '리큐르', '주정강화와인', '럼', '브랜디'],
+        keywords: ['치즈케이크', '티라미수', '크렘브륄레', '푸딩', '크림'],
+        taste: { 당도: [3, 5], '크림·디저트': [4, 5], 바디: [3, 5] } },
       { id: 'fruit', label: '생과일 · 베리', icon: '🍓', desc: '스파클링 · 모스카토 · 화이트 · 과일 리큐르 · 사이더',
         kinds: ['스파클링와인', '화이트와인', '로제와인', '리큐르', '사이더'],
-        keywords: ['과일', '디저트', '샐러드'],
+        keywords: ['생과일', '딸기', '복숭아', '멜론', '과일'],
         taste: { 당도: [3, 5], '과일·꽃': [4, 5] } },
+      { id: 'icecream', label: '아이스크림 · 젤라또', icon: '🍨', desc: '크림 리큐르 · 모스카토 · 포트와인 · 아포가토용 커피 리큐르',
+        kinds: ['리큐르', '디저트와인', '주정강화와인', '스파클링와인', '럼'],
+        keywords: ['아이스크림', '젤라또', '소르베', '빙수', '샤베트'],
+        taste: { 당도: [4, 5], '크림·디저트': [4, 5], 단맛: [4, 5] } },
     ],
   },
 ];
@@ -612,6 +695,184 @@ export function computeBoostScore(w, boosts, { getMergedFlavor, bunkerTaste, get
   }
 
   return total;
+}
+
+const DESC_PAIRING_RULES = [
+  { re: /스테이크|안심|등심|소고기|한우|비프|로스트\s*비프/i, label: '소고기 · 스테이크', icon: '🥩', foodKey: 'meat:steak' },
+  { re: /삼겹살|돼지고기|목살|포크|돼지\s*갈비|바비큐|바베큐|BBQ/i, label: '삼겹살 · 돼지구이', icon: '🥓', foodKey: 'meat:pork' },
+  { re: /곱창|막창|대창/i, label: '소곱창 · 막창', icon: '🔥', foodKey: 'meat:gopchang' },
+  { re: /양고기|양갈비|램\s*찹/i, label: '양고기 · 양갈비', icon: '🍖', foodKey: 'meat:lamb' },
+  { re: /오리\s*스테이크|오리\s*구이|훈제\s*오리|오리고기/i, label: '오리구이 · 훈제오리', icon: '🦆', foodKey: 'meat:duck' },
+  { re: /소고기\s*스튜|비프\s*스튜|스튜|라구/i, label: '소고기 스튜 · 찜', icon: '🥘', foodKey: 'meat:stew' },
+  { re: /치킨|후라이드|닭요리|닭고기|가금류|칠면조/i, label: '치킨 · 닭요리', icon: '🍗', foodKey: 'meat:chicken' },
+  { re: /하몽|샤퀴테리|살라미|프로슈토|콜드컷|햄/i, label: '샤퀴테리 · 하몽', icon: '🧀', foodKey: 'meat:charcuterie' },
+  { re: /사시미|생선회|초밥|스시/i, label: '사시미 · 초밥', icon: '🍣', foodKey: 'japanese:sashimi' },
+  { re: /야키토리|꼬치구이|꼬치/i, label: '야키토리 · 꼬치', icon: '🍢', foodKey: 'japanese:yakitori' },
+  { re: /덴푸라|튀김|피시앤칩스|가라아게|새우튀김/i, label: '튀김 · 덴푸라', icon: '🍤', foodKey: 'japanese:tempura' },
+  { re: /나베|전골|스키야키|샤브샤브|어묵탕/i, label: '나베 · 전골', icon: '🍲', foodKey: 'japanese:nabe' },
+  { re: /장어|우나기/i, label: '장어구이 · 덮밥', icon: '🍱', foodKey: 'japanese:unagi' },
+  { re: /라멘|우동|소바/i, label: '라멘 · 우동 · 소바', icon: '🍜', foodKey: 'japanese:ramen' },
+  { re: /파전|부침개|빈대떡|굴전|전\s*요리/i, label: '전 · 부침개', icon: '🥞', foodKey: 'korean:jeon' },
+  { re: /보쌈|족발|수육/i, label: '보쌈 · 족발', icon: '🍖', foodKey: 'korean:bossam' },
+  { re: /불고기|갈비찜|떡갈비|양념\s*소\s*갈비/i, label: '불고기 · 갈비찜', icon: '🥘', foodKey: 'korean:bulgogi' },
+  { re: /제육|주꾸미|낙지볶음|매운\s*볶음/i, label: '제육 · 매운 볶음', icon: '🌶️', foodKey: 'korean:spicy_kr' },
+  { re: /떡볶이|분식/i, label: '떡볶이 · 분식', icon: '🍢', foodKey: 'korean:tteokbokki' },
+  { re: /닭발|닭볶음탕|매운탕/i, label: '닭발 · 매운 국물안주', icon: '🔥', foodKey: 'korean:dakbal' },
+  { re: /육회|육사시미|카르파치오|타르타르/i, label: '육회 · 육사시미', icon: '🥩', foodKey: 'korean:yukhoe' },
+  { re: /마라|사천|훠궈/i, label: '마라 · 사천요리', icon: '🌶️', foodKey: 'chinese:mala' },
+  { re: /탕수육|깐풍기|유린기/i, label: '탕수육 · 깐풍기', icon: '🍗', foodKey: 'chinese:tangsuyuk' },
+  { re: /동파육|어향육사|고추잡채/i, label: '동파육 · 중식 고기', icon: '🍖', foodKey: 'chinese:dongpo' },
+  { re: /양꼬치/i, label: '양꼬치 · 향신료', icon: '🍢', foodKey: 'chinese:lamb_skewer' },
+  { re: /딤섬|만두|교자|샤오롱바오/i, label: '딤섬 · 만두', icon: '🥟', foodKey: 'chinese:dimsum' },
+  { re: /팟타이|쌀국수|태국\s*요리|베트남\s*요리/i, label: '태국 · 베트남 요리', icon: '🍜', foodKey: 'chinese:asian' },
+  { re: /브리\s*치즈|까망베르|연성\s*치즈|크림\s*치즈/i, label: '브리 · 까망베르', icon: '🧀', foodKey: 'cheese:soft_cheese' },
+  { re: /파르미지아노|파마산|고다|체다|숙성\s*치즈|경성\s*치즈/i, label: '숙성 치즈 · 파르미지아노', icon: '🧀', foodKey: 'cheese:hard_cheese' },
+  { re: /블루\s*치즈|고르곤졸라|로크포르/i, label: '블루치즈 · 고르곤졸라', icon: '🧀', foodKey: 'cheese:blue_cheese' },
+  { re: /리코타|페타\s*치즈|염소\s*치즈|고트\s*치즈|부라타/i, label: '리코타 · 페타 · 염소치즈', icon: '🥗', foodKey: 'cheese:fresh_cheese' },
+  { re: /토마토\s*파스타|볼로네제|피자/i, label: '토마토 파스타 · 피자', icon: '🍕', foodKey: 'western:tomato_pasta' },
+  { re: /크림\s*파스타|오일\s*파스타|봉골레|까르보나라|파스타/i, label: '크림 · 오일 파스타', icon: '🍝', foodKey: 'western:cream_pasta' },
+  { re: /리조또|버섯\s*요리|트러플\s*파스타|버섯\s*샐러드/i, label: '리조또 · 버섯 요리', icon: '🍄', foodKey: 'western:risotto' },
+  { re: /샐러드|카나페|브루스케타|애피타이저/i, label: '샐러드 · 카나페 · 브루스케타', icon: '🥗', foodKey: 'western:salad' },
+  { re: /생굴|굴\s*요리|오이스터|조개|가리비/i, label: '생굴 · 조개', icon: '🦪', foodKey: 'seafood:oyster' },
+  { re: /랍스터|바닷가재|전복|새우|꽃게|대게|갑각류/i, label: '랍스터 · 새우 · 전복', icon: '🦞', foodKey: 'seafood:lobster' },
+  { re: /연어|참치|마구로/i, label: '연어 · 참치', icon: '🐟', foodKey: 'seafood:salmon' },
+  { re: /생선구이|구운\s*생선|흰살\s*생선|해물찜/i, label: '구운 생선 · 해물찜', icon: '🐟', foodKey: 'seafood:grilled_fish' },
+  { re: /문어|오징어\s*숙회|숙회/i, label: '문어 · 오징어 숙회', icon: '🐙', foodKey: 'seafood:octopus' },
+  { re: /감바스|타파스/i, label: '감바스 · 타파스', icon: '🍤', foodKey: 'western:gambas' },
+  { re: /타코|나초|멕시칸|브리또/i, label: '타코 · 나초 · 멕시칸', icon: '🌮', foodKey: 'snack:taco' },
+  { re: /감자칩|팝콘|프레첼/i, label: '감자칩 · 팝콘 · 프레첼', icon: '🥨', foodKey: 'snack:chips' },
+  { re: /올리브|견과류|아몬드\s*안주/i, label: '견과류 · 올리브', icon: '🥜', foodKey: 'snack:nuts' },
+  { re: /육포|건어물|먹태|노가리|어포/i, label: '육포 · 건어물 · 먹태', icon: '🦑', foodKey: 'snack:jerky' },
+  { re: /다크\s*초콜릿\s*(?:과|와|에|등)|브라우니|초콜릿\s*케이크/i, label: '다크 초콜릿 · 브라우니', icon: '🍫', foodKey: 'dessert:chocolate' },
+  { re: /치즈케이크|티라미수/i, label: '치즈케이크 · 티라미수', icon: '🍮', foodKey: 'dessert:cheesecake' },
+  { re: /케이크|타르트|디저트|마카롱|페이스트리/i, label: '케이크 · 타르트', icon: '🍰', foodKey: 'dessert:cake' },
+  { re: /생과일|과일\s*샐러드|과일\s*타르트/i, label: '생과일 · 베리', icon: '🍓', foodKey: 'dessert:fruit' },
+  { re: /아이스크림|젤라또|소르베/i, label: '아이스크림 · 젤라또', icon: '🍨', foodKey: 'dessert:icecream' },
+];
+
+const STYLE_FOOD_BONUSES = [
+  { re: /소비뇽\s*블랑|sauvignon|샤블리|chablis|뮈스까데|알바리뇨|피노\s*그리지오/i, keys: ['seafood:oyster', 'cheese:fresh_cheese', 'western:salad', 'seafood:octopus'] },
+  { re: /샤르도네|chardonnay|뫼르소|몽라셰/i, keys: ['seafood:lobster', 'western:cream_pasta', 'western:risotto', 'cheese:soft_cheese'] },
+  { re: /피노\s*누아|pinot\s*noir|부르고뉴|보졸레/i, keys: ['meat:duck', 'western:risotto', 'seafood:salmon', 'korean:yukhoe'] },
+  { re: /까베르네|cabernet|말벡|malbec|쉬라즈|syrah|shiraz|바롤로|보르도|나파/i, keys: ['meat:steak', 'meat:lamb', 'meat:stew', 'cheese:hard_cheese'] },
+  { re: /산지오베제|끼안티|네비올로|프리미티보|몬테풀치아노/i, keys: ['western:tomato_pasta', 'meat:steak', 'meat:charcuterie', 'western:risotto'] },
+  { re: /모스카토|moscato|소테른|아이스와인|토카이|디저트와인|브라케토/i, keys: ['dessert:cake', 'dessert:fruit', 'dessert:cheesecake', 'cheese:blue_cheese'] },
+  { re: /리슬링|riesling|게뷔르츠/i, keys: ['korean:spicy_kr', 'chinese:asian', 'korean:tteokbokki', 'seafood:oyster'] },
+  { re: /샴페인|champagne|까바|프로세코|크레망|스파클링/i, keys: ['seafood:lobster', 'seafood:oyster', 'western:salad', 'western:gambas', 'meat:gopchang'] },
+  { re: /포트|port|셰리|sherry|주정강화/i, keys: ['dessert:chocolate', 'cheese:blue_cheese', 'dessert:cheesecake', 'snack:nuts'] },
+  { re: /피트|peat|아일라|islay|아드벡|라프로익|라가불린|탈리스커/i, keys: ['meat:lamb', 'seafood:oyster', 'cheese:hard_cheese', 'dessert:chocolate'] },
+  { re: /버번|bourbon|테네시|잭\s*다니엘|메이커스|와일드\s*터키/i, keys: ['meat:steak', 'snack:jerky', 'snack:nuts', 'dessert:chocolate'] },
+  { re: /데킬라|tequila|메즈칼|mezcal/i, keys: ['snack:taco', 'seafood:oyster', 'western:gambas'] },
+];
+
+export function findFoodBoostByKey(foodKey) {
+  if (!foodKey || !String(foodKey).includes(':')) return null;
+  const [mId, sId] = String(foodKey).split(':');
+  const maj = FOOD_TREE.find(x => x.id === mId);
+  const sub = maj?.subs.find(x => x.id === sId);
+  if (!sub) return null;
+  return { id: `food:${mId}:${sId}`, type: 'food', label: `${sub.icon} ${sub.label} 추천`, badge: `${sub.icon} ${sub.label}`, sub };
+}
+
+function matchFoodKeyForText(label) {
+  const s = String(label || '');
+  for (const r of DESC_PAIRING_RULES) {
+    if (r.re.test(s)) return { icon: r.icon, foodKey: r.foodKey };
+  }
+  return { icon: '🍽️', foodKey: '' };
+}
+
+/**
+ * 3-Tier Hybrid Food Pairing Resolver (100% drink coverage):
+ *   Tier 1 ('official'): Official Bottle Bunker / Dailyshot pairings
+ *   Tier 2 ('extracted'): Stage B — real food mentions parsed from notes/desc text
+ *   Tier 3 ('inferred'):  Stage A — taste + aroma + grape/style scoring across FOOD_TREE
+ */
+export function resolveDrinkPairings(w, { getMergedFlavor, bunkerTaste, liquorProfile }) {
+  const bt = bunkerTaste?.(w);
+  const lp = liquorProfile?.(w);
+
+  // Tier 1: Official pairings
+  const rawOfficial = `${w.pairings || ''},${bt?.pairings || ''}`
+    .split(/[,/|·]+/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 2 && s !== '미확인');
+  if (rawOfficial.length) {
+    const seen = new Set();
+    const items = [];
+    for (const lbl of rawOfficial) {
+      if (seen.has(lbl)) continue;
+      seen.add(lbl);
+      const { icon, foodKey } = matchFoodKeyForText(lbl);
+      items.push({ label: lbl, icon, foodKey });
+      if (items.length >= 6) break;
+    }
+    return { source: 'official', sourceLabel: '공식 추천 페어링', items };
+  }
+
+  // Tier 2 (Stage B): Extract explicit food mentions from description/tasting notes
+  const descText = `${w.notes || ''} ${bt?.note || ''} ${lp?.desc || ''}`.trim();
+  const extracted = [];
+  if (descText) {
+    const seenKey = new Set();
+    for (const rule of DESC_PAIRING_RULES) {
+      if (rule.re.test(descText) && !seenKey.has(rule.foodKey)) {
+        seenKey.add(rule.foodKey);
+        extracted.push({ label: rule.label, icon: rule.icon, foodKey: rule.foodKey });
+        if (extracted.length >= 5) break;
+      }
+    }
+  }
+  if (extracted.length >= 2) {
+    return { source: 'extracted', sourceLabel: '설명 기반 추천 페어링', items: extracted };
+  }
+
+  // Tier 3 (Stage A): Infer top pairings from 11-palette taste + aroma + grape/style
+  const styleText = `${w.name || ''} ${w.en || ''} ${w.grapes || ''} ${w.kind || ''} ${w.region || ''}`;
+  const bonusKeys = new Set();
+  for (const rule of STYLE_FOOD_BONUSES) {
+    if (rule.re.test(styleText)) {
+      for (const k of rule.keys) bonusKeys.add(k);
+    }
+  }
+  const scored = [];
+  const ctx = { getMergedFlavor, bunkerTaste: bunkerTaste || (() => null), getTasteBonus: () => ({ bonus: 0, signalCount: 0 }), userTasteProfile: null };
+  for (const maj of FOOD_TREE) {
+    for (const sub of maj.subs) {
+      const foodKey = `${maj.id}:${sub.id}`;
+      let s = computeBoostScore(w, { type: 'food', sub }, ctx);
+      if (bonusKeys.has(foodKey)) s += 38;
+      scored.push({ majId: maj.id, foodKey, label: sub.label, icon: sub.icon, score: s });
+    }
+  }
+  scored.sort((a, b) => b.score - a.score);
+
+  const items = [...extracted];
+  const usedKeys = new Set(items.map(x => x.foodKey));
+  const usedMajors = new Set(items.map(x => x.foodKey.split(':')[0]));
+
+  // First pass: pick top diverse pairings across different major food categories
+  for (const cand of scored) {
+    if (items.length >= 4) break;
+    if (usedKeys.has(cand.foodKey) || usedMajors.has(cand.majId)) continue;
+    if (cand.score <= 0 && items.length >= 2) break;
+    usedKeys.add(cand.foodKey);
+    usedMajors.add(cand.majId);
+    items.push({ label: cand.label, icon: cand.icon, foodKey: cand.foodKey });
+  }
+  // Second pass: fill up to 4 if needed
+  for (const cand of scored) {
+    if (items.length >= 4) break;
+    if (usedKeys.has(cand.foodKey)) continue;
+    usedKeys.add(cand.foodKey);
+    items.push({ label: cand.label, icon: cand.icon, foodKey: cand.foodKey });
+  }
+
+  return {
+    source: extracted.length ? 'extracted' : 'inferred',
+    sourceLabel: extracted.length ? '설명 · 맛 기반 추천 페어링' : '맛·향 기반 추천 페어링',
+    items,
+  };
 }
 
 /**

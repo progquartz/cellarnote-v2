@@ -165,17 +165,75 @@
       requestAnimationFrame(syncTabSlider);
     }
 
-    // 2. Expandable Search, '/' Shortcut & Clear (×) Button
+    // 2. Expandable Search, Rolling Warm Prompts, Magnifier Icon, '/' Shortcut & Clear (×) Button
     let searchClearBtn = null;
+    let searchTickerEl = null;
+    const SEARCH_PROMPTS = [
+      '오늘은 어떤 술이 드시고 싶으신가요?',
+      '오늘은 스테이크랑 먹을 술을 찾아볼까요…',
+      '꿀향 가득한 위스키 한 잔 어때요?',
+      '삼겹살에 어울리는 시원한 술 찾아보기',
+      '달달하고 가볍게 마실 술이 필요해요…',
+      '술 이름, 향·맛, 음식으로 편하게 검색해 보세요',
+    ];
     const syncSearchState = () => {
       if (!filtersEl || !searchInput) return;
       const hasQuery = searchInput.value.trim().length > 0;
+      const bubbleBar = document.getElementById('recBubbleBar');
+      const hasBubbles = Boolean(bubbleBar && !bubbleBar.hidden);
       filtersEl.classList.toggle('has-query', hasQuery);
       if (searchClearBtn) searchClearBtn.hidden = !hasQuery;
+      if (searchTickerEl) {
+        const showTicker = !hasQuery && !hasBubbles;
+        searchTickerEl.hidden = !showTicker;
+        searchInput.classList.toggle('has-ticker', showTicker);
+      }
     };
     if (searchInput) {
       const searchWrap = document.getElementById('searchWrap');
       if (searchWrap) {
+        // Left magnifier icon so search bar stands out unmistakably
+        const mag = document.createElement('span');
+        mag.className = 'sp-search-ico';
+        mag.setAttribute('aria-hidden', 'true');
+        mag.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M13.6 13.6L17.5 17.5"/></svg>';
+        searchWrap.prepend(mag);
+
+        // Rolling prompt ticker
+        searchTickerEl = document.createElement('span');
+        searchTickerEl.className = 'sp-search-ticker';
+        searchTickerEl.setAttribute('aria-hidden', 'true');
+        const lineA = document.createElement('span');
+        lineA.className = 'sp-ticker-line is-current';
+        lineA.textContent = SEARCH_PROMPTS[0];
+        searchTickerEl.appendChild(lineA);
+        searchWrap.appendChild(searchTickerEl);
+
+        let promptIdx = 0;
+        let currentLine = lineA;
+        setInterval(() => {
+          if (!searchTickerEl || searchTickerEl.hidden || document.hidden) return;
+          promptIdx = (promptIdx + 1) % SEARCH_PROMPTS.length;
+          const nextLine = document.createElement('span');
+          nextLine.className = 'sp-ticker-line is-entering';
+          nextLine.textContent = SEARCH_PROMPTS[promptIdx];
+          searchTickerEl.appendChild(nextLine);
+          void nextLine.offsetWidth;
+          currentLine.classList.remove('is-current');
+          currentLine.classList.add('is-leaving');
+          nextLine.classList.remove('is-entering');
+          nextLine.classList.add('is-current');
+          const oldLine = currentLine;
+          currentLine = nextLine;
+          setTimeout(() => oldLine.remove(), 460);
+        }, 3400);
+
+        const bubbleBar = document.getElementById('recBubbleBar');
+        if (bubbleBar) {
+          const bObs = new MutationObserver(syncSearchState);
+          bObs.observe(bubbleBar, { attributes: true, attributeFilter: ['hidden'] });
+        }
+
         searchClearBtn = document.createElement('button');
         searchClearBtn.type = 'button';
         searchClearBtn.className = 'sp-search-clear';

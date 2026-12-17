@@ -1175,6 +1175,20 @@ function render(){
  }
  const order=$('#sort').value;
  const hasSoftBoost=softBoosts.length>0;
+ let bTarget=0,bHalfSpan=0;
+ if(budgetVal&&String(budgetVal).includes('-')){
+  const [loS,hiS]=String(budgetVal).split('-');
+  const lo=Number(loS)||0,hi=Number(hiS)||0;
+  if(lo>0&&hi>lo){bTarget=(lo+hi)*0.5;bHalfSpan=(hi-lo)*0.5}
+ }
+ const budgetBonus=w=>{
+  if(!(bTarget>0&&bHalfSpan>0))return 0;
+  const p=Number(w.price)||0;
+  if(!(p>0))return 0;
+  const d=Math.abs(p-bTarget)/bHalfSpan;
+  const k=p>bTarget?2.1:1.05;
+  return d>=1.5?0:9*Math.exp(-k*d*d);
+ };
  list.sort((a,b)=>{
   const bA=hasSoftBoost?(boostScoreMap.get(String(a.id))||0):0;
   const bB=hasSoftBoost?(boostScoreMap.get(String(b.id))||0):0;
@@ -1218,8 +1232,8 @@ function render(){
    return (a.price||Infinity)-(b.price||Infinity);
   }
   if(order==='rating')return (ratingSortVal(b)+bB*0.08)-(ratingSortVal(a)+bA*0.08);
-  if(order==='value')return ((value(b)??-999)+bB*0.85)-((value(a)??-999)+bA*0.85);
-  return (rec(b)+bB)-(rec(a)+bA);
+  if(order==='value')return ((value(b)??-999)+budgetBonus(b)+bB*0.85)-((value(a)??-999)+budgetBonus(a)+bA*0.85);
+  return (rec(b)+budgetBonus(b)+bB)-(rec(a)+budgetBonus(a)+bA);
  });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
  const chDesc=tab==='all'?'보틀벙커 · 데일리샷 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':tab==='dailyshot'?'데일리샷 전국픽업 · 택배':'데일리샷 특정 매장 직접 방문';

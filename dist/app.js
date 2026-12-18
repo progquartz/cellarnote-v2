@@ -666,7 +666,47 @@ function profile(){
  tasteBonusCache=new Map();
  for(const n of notes){const w=byId.get(n.wine);if(!w)continue;const arr=historyMap.get(n.wine)||[];arr.push(n);historyMap.set(n.wine,arr);
  for(const key of traits(w)){const [s,c]=preferences.get(key)||[0,0];preferences.set(key,[s+(Number(n.stars)-3),c+1])}}
- userTasteProfile=buildUserTasteProfile(notes,byId);
+ userTasteProfile=buildUserTasteProfile(notes,byId,{wishlistIds:[...wishlistSet]});
+}
+let _latestSaleDateMs=0,_latestSaleDatePricesRef=null;
+function getLatestSaleDateMs(){
+ if(_latestSaleDatePricesRef===window.PRICES&&_latestSaleDateMs>0)return _latestSaleDateMs;
+ _latestSaleDatePricesRef=window.PRICES||null;
+ let maxMs=0;
+ if(window.PRICES&&typeof window.PRICES==='object'){
+  for(const k in window.PRICES){
+   const d=window.PRICES[k]?.[2];
+   if(d&&typeof d==='string'){
+    const ms=Date.parse(d);
+    if(Number.isFinite(ms)&&ms>maxMs)maxMs=ms;
+   }
+  }
+ }
+ _latestSaleDateMs=maxMs||Date.now();
+ return _latestSaleDateMs;
+}
+function priceDropBadge(w){
+ const pct=Number(w?.discountPct)||0;
+ const cur=Number(w?.price)||0;
+ const base=Number(w?.basePrice)||0;
+ const diff=base>cur?base-cur:0;
+ if(pct<15||diff<2000)return null;
+ let isRecent=false;
+ if(w?.saleSince){
+  const ms=Date.parse(w.saleSince);
+  if(Number.isFinite(ms)){
+   const refMs=getLatestSaleDateMs();
+   const days=(refMs-ms)/86400000;
+   if(days>=-1&&days<=14)isRecent=true;
+  }
+ }
+ if(isRecent){
+  return {label:'📉 최근 최저가',shortLabel:'최근 최저가',diff,pct,isRecent:true,title:'최근 인하 감지 ('+esc(w.saleSince)+') · 정가 대비 -'+diff.toLocaleString('ko-KR')+'원'};
+ }
+ if(pct>=25&&diff>=5000){
+  return {label:'📉 대폭 인하',shortLabel:'대폭 인하',diff,pct,isRecent:false,title:'정가 대비 -'+pct+'% (-'+diff.toLocaleString('ko-KR')+'원)'};
+ }
+ return null;
 }
 function getTasteBonus(w){
  const key=String(w.id);
@@ -1056,7 +1096,9 @@ function renderCardHtml(w,absIdx,ctx){
  const softBoosts=activeRecBoosts.filter(b=>b.type!=='kind');
  const boostVal=softBoosts.length?(boostScoreMap.get(String(w.id))||0):0;
  const boostBadgeHtml=softBoosts.length&&boostVal>=60?'<span class="card-boost-tag">'+esc(softBoosts[0].badge)+'</span>':'';
- const badgesRow=(boostBadgeHtml||myBadgeHtml||tasteMatchHtml)?'<span class="card-badge-row">'+boostBadgeHtml+myBadgeHtml+tasteMatchHtml+'</span>':'';
+ const dropInfo=priceDropBadge(w);
+ const dropBadgeHtml=dropInfo?'<span class="card-drop-tag'+(dropInfo.isRecent?' is-recent':'')+'" title="'+dropInfo.title+'">'+dropInfo.label+'</span>':'';
+ const badgesRow=(boostBadgeHtml||dropBadgeHtml||myBadgeHtml||tasteMatchHtml)?'<span class="card-badge-row">'+boostBadgeHtml+dropBadgeHtml+myBadgeHtml+tasteMatchHtml+'</span>':'';
  return '<div class="card'+(radarSvgHtml?' has-radar':'')+'" data-i="'+absIdx+'" data-tone="'+kindToneKey(w)+'" tabindex="0" role="button">'
   +'<span class="photo">'
    +img(w)
@@ -1221,7 +1263,7 @@ function render(){
    const hitA=bA>=60, hitB=bB>=60;
    if(hitA!==hitB)return hitB?1:-1;
   }
-  if(order==='taste'&&userTasteProfile?.totalNotes>0){
+  if(order==='taste'&&userTasteProfile?.hasTasteSignals){
    const ba=getTasteBonus(a);
    const bb=getTasteBonus(b);
    if(bb.bonus!==ba.bonus)return bb.bonus-ba.bonus;
@@ -1245,13 +1287,18 @@ function render(){
  $('#summary').textContent=(refDate?'재고 조회 '+new Date(refDate).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 기준 · ':'')+'평가한 술 '+historyMap.size+'종 · 찜 '+wishlistSet.size+'종';
  const dashEl=$('#cellarDashboard');
  if(dashEl){
-  if(isJournal&&userTasteProfile?.totalNotes>0){
+  if(isJournal&&userTasteProfile?.hasTasteSignals){
    dashEl.innerHTML=renderTasteDashboard(userTasteProfile);
    dashEl.hidden=false;
   }else if(isWishlist&&catAll.length>0){
    const saleWish=catAll.filter(w=>w.discountPct>=1);
-   if(saleWish.length){
-    dashEl.innerHTML='<div class="wish-sale-banner"><span>✨ 담아둔 술 중 <strong>'+saleWish.length+'종</strong>이 지금 할인 중이에요!</span><button type="button" id="wishSaleToggle" class="'+(saleOnly?'active':'')+'">'+(saleOnly?'모두 보기':'할인 중인 술만 보기')+'</button></div>';
+   const dropWish=catAll.filter(w=>Boolean(priceDropBadge(w)));
+   const bannerHtml=saleWish.length
+    ?'<div class="wish-sale-banner"><span>✨ 담아둔 술 중 <strong>'+saleWish.length+'종</strong>이 할인 중'+(dropWish.length?' (그중 <strong class="is-drop">📉 '+dropWish.length+'종 최근 최저가·대폭 인하</strong>)':'')+'이에요!</span><button type="button" id="wishSaleToggle" class="'+(saleOnly?'active':'')+'">'+(saleOnly?'모두 보기':'할인 중인 술만 보기')+'</button></div>'
+    :'';
+   const wishDashHtml=userTasteProfile?.hasTasteSignals&&userTasteProfile.totalNotes===0?renderTasteDashboard(userTasteProfile):'';
+   if(bannerHtml||wishDashHtml){
+    dashEl.innerHTML=bannerHtml+wishDashHtml;
     dashEl.hidden=false;
    }else{
     dashEl.hidden=true;dashEl.innerHTML='';
@@ -1566,10 +1613,11 @@ $('#cellarDashboard')?.addEventListener('click',e=>{
 });
 function handleWishToggle(id){
  const added=toggleWishlistItem(id);
- wishlistSet=getWishlistSet();
+ profile();
  render();
  if($('#detail').open&&active&&String(active.id)===String(id))detail(active);
- showToast(added?'❤️ 마셔보고 싶은 술에 담아두었어요.':'위시리스트에서 비워두었어요.',{type:'info',duration:2000});
+ const readyNow=added&&userTasteProfile?.readyForMatch&&userTasteProfile.totalNotes===0&&userTasteProfile.wishlistCount===3;
+ showToast(readyNow?'❤️ 찜 3종 달성! 이제 내 취향 일치도(%)와 맞춤 추천이 켜졌어요.':added?'❤️ 마셔보고 싶은 술에 담아두었어요.':'위시리스트에서 비워두었어요.',{type:'info',duration:readyNow?3400:2000});
  scheduleAutoDriveSync();
 }
 $('#grid').onclick=e=>{
@@ -1638,8 +1686,8 @@ $('#sourceTabs').onclick=e=>{
  }
 };
 $('.filters').oninput=e=>{
- if(e?.target?.id==='sort'&&e.target.value==='taste'&&(!userTasteProfile||userTasteProfile.totalNotes===0)){
-  showToast('시음 노트를 1건 이상 기록하면 내가 좋아하는 맛순으로 정렬됩니다.',{type:'info',duration:3000});
+ if(e?.target?.id==='sort'&&e.target.value==='taste'&&(!userTasteProfile||!userTasteProfile.hasTasteSignals)){
+  showToast('시음 노트를 남기거나 마음에 드는 술을 찜(♡)하면 내 취향순으로 정렬됩니다.',{type:'info',duration:3200});
  }
  page=0;visibleCount=pageSize;
  scheduleRender(false);
@@ -1781,24 +1829,41 @@ function bunkerTaste(w){
  const code=itemCode(w);
  return code?parseTasteRaw(window.TASTE?.[code]):null;
 }
-function renderBunkerTaste(w){
- const t=bunkerTaste(w);
- const noteText=w.notes||t?.note||'';
- const axes=[
-  ['당도',t?.sugar,'드라이','달콤'],
-  ['산도',t?.acidity,'낮음','높음'],
-  ['타닌',t?.tannin,'낮음','높음'],
-  ['바디',t?.body,'라이트','풀'],
- ];
- const hasScores=axes.some(a=>a[1]>=1&&a[1]<=5);
+function renderUniversalTasteProfile(w,personalNotes){
+ const pid=profileKeyForItem(w);
+ const prof=SHEET_PROFILES[pid]||SHEET_PROFILES.wine;
+ const isLiq=w.itemTp==='LIQUOR';
+ const t=!isLiq?bunkerTaste(w):null;
+ const merged=getMergedFlavor(w,personalNotes,true);
+ const officialMap=t?{'당도':t.sugar,'산도':t.acidity,'타닌':t.tannin,'바디':t.body}:{};
+ const hasOfficialScores=Object.values(officialMap).some(v=>Number(v)>=1&&Number(v)<=5);
+ const rows=(prof.tasteRows||[]).map(row=>{
+  const offV=Number(officialMap[row.key]||0);
+  const mV=Number(merged?.taste?.[row.key]?.val||0);
+  const raw=offV>=1&&offV<=5?offV:mV;
+  const score=raw>=1&&raw<=5?Math.round(raw):0;
+  return {key:row.key,low:row.low||'낮음',high:row.high||'높음',desc:row.desc||'',score};
+ });
+ const validRows=rows.filter(r=>r.score>=1&&r.score<=5);
+ const hasScores=validRows.length>0;
+ const noteText=!isLiq?(w.notes||t?.note||''):'';
  if(!hasScores&&!noteText)return '';
- const meters=hasScores?'<div class="bb-meters">'+axes.map(([label,val,low,high])=>{
-  const score=Number(val)||0;
-  const dots=[1,2,3,4,5].map(i=>'<i class="bb-dot '+(i<=score?'on':'')+'"></i>').join('');
-  return '<div class="bb-row"><strong>'+label+'</strong><span class="bb-pole low">'+low+'</span><span class="bb-dots" aria-label="'+label+' '+(score?score+'/5':'미제공')+'">'+dots+'</span><span class="bb-pole high">'+high+'</span><span class="bb-val">'+(score?score+'/5':'—')+'</span></div>';
+ const titleText=hasOfficialScores?'보틀벙커 공식 맛 프로필':'맛 프로필';
+ const subText=merged?.hasMine
+  ?'내 시음 기록 반영 · 1~5단계'
+  :hasOfficialScores
+   ?'공식 데이터 · 1~5단계'
+   :merged?.quality>=3
+    ?'공식 데이터 기반 · 1~5단계'
+    :merged?.quality>=2
+     ?'품종 · 스타일 분석 · 1~5단계'
+     :'주종 기본 팔레트 · 1~5단계';
+ const meters=hasScores?'<div class="bb-meters">'+validRows.map(r=>{
+  const dots=[1,2,3,4,5].map(i=>'<i class="bb-dot '+(i<=r.score?'on':'')+'"></i>').join('');
+  return '<div class="bb-row"'+(r.desc?' title="'+esc(r.desc)+'"':'')+'><strong>'+esc(r.key)+'</strong><span class="bb-pole low">'+esc(r.low)+'</span><span class="bb-dots" aria-label="'+esc(r.key)+' '+r.score+'/5">'+dots+'</span><span class="bb-pole high">'+esc(r.high)+'</span><span class="bb-val">'+r.score+'/5</span></div>';
  }).join('')+'</div>':'';
  const noteHtml=noteText?'<p class="bb-note">'+esc(noteText)+'</p>':'';
- return '<section class="bb-profile"><div class="bb-head"><strong>보틀벙커 공식 맛 평가</strong>'+(hasScores?'<small>1~5단계</small>':'')+'</div>'+meters+noteHtml+'</section>';
+ return '<section class="bb-profile"><div class="bb-head"><strong>'+titleText+'</strong><small>'+subText+'</small></div>'+meters+noteHtml+'</section>';
 }
 async function openWine(w,{fromHistory=false}={}){
  if(!w)return;
@@ -2080,7 +2145,7 @@ function detail(w,{fromHistory=false}={}){
  const grapeDisplay=w.grapes?(grapeInfo?w.grapes+' ('+grapeInfo.label+')':w.grapes):null;
  const baseVal=value(w);
  const recBonus=Math.round(getTasteBonus(w).bonus);
- const hasTasteNotes=Boolean(userTasteProfile?.totalNotes>0);
+ const hasTasteNotes=Boolean(userTasteProfile?.hasTasteSignals);
  const tasteGrade=(bonus,pct)=>{
   if(!hasTasteNotes)return null;
   if(bonus>=12||(pct!=null&&pct>=88))return {grade:'S',label:'취향 저격',cls:'is-grade-s'};
@@ -2126,8 +2191,10 @@ function detail(w,{fromHistory=false}={}){
   :'';
  const lowLabel=offerRows.length>=2?'<span class="detail-low-tag">최저가</span> ':'';
  const equivPriceHtml=effPrice&&effPrice!==Number(w.price)?' <span class="detail-equiv-price">('+stdVol+'ml 환산 '+money(effPrice)+')</span>':'';
+ const dropInfo=priceDropBadge(w);
+ const detailDropHtml=dropInfo?' <span class="detail-drop-badge'+(dropInfo.isRecent?' is-recent':'')+'" title="'+dropInfo.title+'">'+dropInfo.label+'</span>':'';
  const detailPriceHtml=(w.discountPct>=1
-  ?lowLabel+'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'
+  ?lowLabel+'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'+detailDropHtml
   :lowLabel+'<strong>'+money(w.price)+'</strong>')+equivPriceHtml;
  const wideFactKeys=new Set(['품종','증류소 · 양조장']);
  const renderFactTiles=entries=>entries.map(([k,v])=>'<div class="fact-tile'+(wideFactKeys.has(k)?' is-wide':'')+'"><span class="fact-k">'+esc(k)+'</span><strong class="fact-v">'+esc(show(v))+'</strong></div>').join('');
@@ -2159,6 +2226,7 @@ function detail(w,{fromHistory=false}={}){
     +'<div class="detail-quick-actions">'
      +'<button type="button" class="dq-btn'+(wished?' active-wish':'')+'" id="detailWishBtn">'+(wished?'♥ 찜됨':'♡ 찜하기')+'</button>'
      +'<button type="button" class="dq-btn'+(compared?' active-cmp':'')+'" id="detailCmpBtn">'+(compared?'✓ 비교 중 ('+compareIds.length+'/3)':'⚖️ 비교 담기')+'</button>'
+     +'<button type="button" class="dq-btn dq-share-btn" id="detailShareBtn" title="이 술 링크 공유">🔗 공유</button>'
      +matchBadgeHtml
     +'</div>'
     +'<p class="detail-links"><a target="_blank" rel="noopener" href="'+esc(w.url)+'">'+(w.source==='dailyshot'?'데일리샷에서 픽업 확인':w.url.includes('/search?')?'보틀벙커에서 이름 검색':'보틀벙커 상품 보기')+' ↗</a> '+(w.ratingUrl?'<a target="_blank" rel="noopener" href="'+esc(w.ratingUrl)+'">'+(isLiq?'데일리샷 평점 출처':'평점 출처')+' ↗</a>':'')+'</p>'
@@ -2169,7 +2237,8 @@ function detail(w,{fromHistory=false}={}){
    +'<div class="ts-journal-head"><h3>'+(sorted.length?'내가 남긴 시음 기록 · '+sorted.length+'회':'아직 남긴 기록이 없어요')+'</h3><button type="button" class="ts-open-btn" id="openComposer">+ 시음 노트 쓰기</button></div>'
    +(sorted.length?'<div class="ts-saved-list" id="savedList">'+sorted.map(renderSavedNote).join('')+'</div>':'<p class="ts-empty-hint">한 잔의 기억을 별점과 향·맛으로 가볍게 남겨보세요.</p>')
   +'</section>'
-  +(isLiq?renderLiquorProfile(w):renderBunkerTaste(w))
+  +renderUniversalTasteProfile(w,sorted)
+  +(isLiq?renderLiquorProfile(w):'')
   +renderExtractedFlavorBox(w,sorted)
   +renderDetailPairingBox(w)
   +renderSimilarSection(w)
@@ -2203,6 +2272,35 @@ function detail(w,{fromHistory=false}={}){
  };
  $('#detailWishBtn').onclick=()=>handleWishToggle(w.id);
  $('#detailCmpBtn').onclick=()=>{toggleCompareId(w.id);render();detail(w)};
+ $('#detailShareBtn').onclick=async()=>{
+  const shareUrl=new URL(location.href);
+  shareUrl.search='';
+  shareUrl.searchParams.set('wine',String(w.id));
+  const urlStr=shareUrl.toString();
+  const priceText=w.price?money(w.price):'';
+  const shareText=[w.name,priceText,w.rating?'★'+Number(w.rating).toFixed(1):''].filter(Boolean).join(' · ');
+  try{
+   if(navigator.share){
+    await navigator.share({title:w.name+' · Cellar Notes',text:shareText,url:urlStr});
+    return;
+   }
+  }catch(err){
+   if(err?.name==='AbortError')return;
+  }
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){
+    await navigator.clipboard.writeText(urlStr);
+    showToast('🔗 링크를 복사했어요 · 친구에게 바로 공유해 보세요',{type:'info',duration:2500});
+    return;
+   }
+  }catch{}
+  const ta=document.createElement('textarea');
+  ta.value=urlStr;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');showToast('🔗 링크를 복사했어요 · 친구에게 바로 공유해 보세요',{type:'info',duration:2500})}
+  catch{showToast('주소창의 링크를 복사해 공유해 주세요.',{type:'warn',duration:2600})}
+  finally{ta.remove()}
+ };
  $('#openComposer').onclick=()=>openTastingPopup(w,null);
  const savedList=$('#savedList');
  if(savedList){
@@ -2430,8 +2528,162 @@ $('#cloud').onsubmit=async e=>{
   finally{b.disabled=false}
  }
 };
+// ─── Quick 3-Bottle Sommelier ("오늘 뭐 마시지?") ───
+const SOM_BUDGETS=[
+ {id:'all',label:'전체 예산',range:''},
+ {id:'u20',label:'2만 원 이하',range:'0-20000'},
+ {id:'20_40',label:'2~4만 원',range:'20000-40000'},
+ {id:'40_80',label:'4~8만 원',range:'40000-80000'},
+ {id:'80p',label:'8만 원 이상',range:'80000-'},
+];
+const SOM_MOODS=[
+ {id:'meat',icon:'🥩',label:'고기 · 스테이크',foodKeys:['steak','pork_belly'],kinds:['레드와인'],desc:'풍부한 바디와 구조감으로 육즙을 잡아주는 조합'},
+ {id:'seafood',icon:'🍣',label:'회 · 해산물',foodKeys:['sashimi','oyster'],kinds:['화이트와인','스파클링와인','사케'],desc:'상큼한 산도와 깔끔한 미네랄이 살아있는 조합'},
+ {id:'pasta',icon:'🧀',label:'치즈 · 파스타',foodKeys:['cheese','tomato_pasta','cream_pasta'],kinds:['레드와인','화이트와인','스파클링와인'],desc:'부드럽고 조화로운 밸런스로 식사를 살려주는 조합'},
+ {id:'casual',icon:'🍗',label:'치킨 · 야식',foodKeys:['chicken','pizza'],kinds:['스파클링와인','맥주','화이트와인','레드와인'],desc:'기름기를 산뜻하게 씻어내는 청량한 조합'},
+ {id:'sweet',icon:'🍰',label:'달달 · 디저트',foodKeys:['cake','fruit'],kinds:['디저트와인','스파클링와인','화이트와인','리큐르'],desc:'기분 좋은 당도와 화사한 과실향이 매력적인 조합'},
+ {id:'whisky',icon:'🥃',label:'혼술 · 위스키',foodKeys:['chocolate','nuts'],kinds:['싱글몰트위스키','블렌디드위스키','버번위스키','위스키'],desc:'천천히 음미하기 좋은 깊은 향과 여운의 한 잔'},
+];
+let somState={budget:'20_40',mood:'meat',offset:0};
+function buildSommelierReason(w,moodObj){
+ const parts=[];
+ const matchPct=userTasteProfile?.readyForMatch?computeTasteMatch(w,userTasteProfile,historyMap.get(String(w.id))||null):null;
+ if(matchPct!=null&&matchPct>=80)parts.push('내 취향 '+matchPct+'% 일치');
+ const valG=valueGradeFromScore(value(w));
+ if(valG&&(valG.grade==='S'||valG.grade==='A'))parts.push(valG.grade==='S'?'최상 가성비(S)':'우수 가성비(A)');
+ const drop=priceDropBadge(w);
+ if(drop)parts.push(drop.shortLabel);
+ const flav=getMergedFlavor(w,null,true);
+ if(flav?.aromas?.size){
+  const topA=[...flav.aromas.entries()].sort((a,b)=>(b[1]?.intensity||0)-(a[1]?.intensity||0)).slice(0,2).map(([nm])=>nm);
+  if(topA.length)parts.push(topA.join('·')+' 향');
+ }
+ if(parts.length<2&&moodObj)parts.push(moodObj.label+' 추천');
+ return parts.slice(0,3).join(' · ');
+}
+function pickSommelierBottles(budgetId,moodId,offset=0){
+ const bObj=SOM_BUDGETS.find(x=>x.id===budgetId)||SOM_BUDGETS[0];
+ const mObj=SOM_MOODS.find(x=>x.id===moodId)||SOM_MOODS[0];
+ const isStoreOnlyItem=w=>w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup;
+ const foodBoosts=(mObj.foodKeys||[]).map(k=>findFoodBoostByKey(k)).filter(Boolean);
+ const boostCtx={getMergedFlavor,bunkerTaste,getTasteBonus,userTasteProfile};
+ const kindSet=new Set(mObj.kinds||[]);
+ const basePool=data.filter(w=>{
+  if(w.source==='jamsil')return false;
+  if(excludeStoreOnly&&isStoreOnlyItem(w))return false;
+  if(bObj.range&&!matchesBudget(w.price,bObj.range))return false;
+  return true;
+ });
+ const inStockPool=basePool.filter(w=>stock(w)[0]==='in');
+ const pool=inStockPool.length>=6?inStockPool:basePool;
+ if(!pool.length)return {picks:[],total:0,bObj,mObj};
+ const scored=[];
+ for(const w of pool){
+  let s=rec(w);
+  let foodScore=0;
+  if(foodBoosts.length){
+   for(const fb of foodBoosts){
+    const bs=computeBoostScore(w,[fb],boostCtx);
+    if(bs>foodScore)foodScore=bs;
+   }
+  }
+  const kindHit=kindSet.has(w.kind);
+  if(kindHit)s+=45;
+  else if(foodScore<60)s-=60;
+  s+=foodScore*0.95;
+  if(mObj.id==='whisky'&&itemCategory(w)==='whisky')s+=50;
+  if(mObj.id==='sweet'){
+   const sug=Number(getMergedFlavor(w,null,true)?.taste?.['당도']?.val||0);
+   if(sug>=3.5)s+=35;
+  }
+  if(w.rating>=4.0)s+=10;
+  scored.push({w,s});
+ }
+ scored.sort((a,b)=>b.s-a.s);
+ // Deduplicate by normalized name & pick diverse top candidates (up to 18)
+ const uniqueTop=[];
+ const seenNames=new Set();
+ for(const item of scored){
+  const nm=String(item.w.name||'').replace(/\s+/g,'').toLowerCase();
+  if(seenNames.has(nm))continue;
+  seenNames.add(nm);
+  uniqueTop.push(item.w);
+  if(uniqueTop.length>=18)break;
+ }
+ const pageCount=Math.max(1,Math.ceil(uniqueTop.length/3));
+ const safeOff=((offset%pageCount)+pageCount)%pageCount;
+ const picks=uniqueTop.slice(safeOff*3,safeOff*3+3);
+ if(picks.length<3&&uniqueTop.length>=3){
+  for(const x of uniqueTop){
+   if(picks.length>=3)break;
+   if(!picks.includes(x))picks.push(x);
+  }
+ }
+ return {picks,total:uniqueTop.length,bObj,mObj,pageIdx:safeOff+1,pageCount};
+}
+function renderSommelierModal(){
+ const host=$('#sommelierHost');
+ if(!host)return;
+ const {picks,total,bObj,mObj,pageIdx,pageCount}=pickSommelierBottles(somState.budget,somState.mood,somState.offset);
+ const budgetChips=SOM_BUDGETS.map(b=>'<button type="button" class="som-chip'+(somState.budget===b.id?' is-on':'')+'" data-som-budget="'+b.id+'">'+esc(b.label)+'</button>').join('');
+ const moodChips=SOM_MOODS.map(m=>'<button type="button" class="som-chip'+(somState.mood===m.id?' is-on':'')+'" data-som-mood="'+m.id+'"><span>'+m.icon+'</span><span>'+esc(m.label)+'</span></button>').join('');
+ const cardsHtml=picks.length
+  ?picks.map((w,idx)=>{
+    const vBadge=specialVolumeBadge(w);
+    const vHtml=vBadge?'<span class="vol-pill is-'+vBadge.kind+'">'+esc(vBadge.label)+'</span>':'';
+    const rHtml=w.rating?'<span class="som-rating">'+renderRatingSourceIcon(w)+'★ '+Number(w.rating).toFixed(1)+'</span>':'';
+    const dcHtml=w.discountPct>=1?'<span class="dc-badge">-'+w.discountPct+'%</span>':'';
+    const reason=buildSommelierReason(w,mObj);
+    return '<button type="button" class="som-card" data-som-open="'+esc(w.id)+'">'
+     +'<span class="som-rank">추천 '+(idx+1)+'</span>'
+     +'<span class="som-thumb">'+img(w)+'</span>'
+     +'<span class="som-info">'
+      +'<span class="som-meta"><span class="som-kind">'+esc(w.kind||'주류')+'</span>'+rHtml+'</span>'
+      +'<strong class="som-name">'+esc(w.name)+vHtml+'</strong>'
+      +'<span class="som-price">'+dcHtml+'<b>'+money(w.price)+'</b>'+(w.discountPct>=1?'<del>'+money(w.basePrice)+'</del>':'')+'</span>'
+      +'<span class="som-reason">💡 '+esc(reason)+'</span>'
+     +'</span>'
+     +'<span class="som-arrow" aria-hidden="true">→</span>'
+    +'</button>';
+   }).join('')
+  :'<div class="som-empty"><strong>선택하신 예산과 조건에 맞는 재고 상품이 아직 없어요</strong><p>예산 범위를 조금 넓히거나 다른 분위기를 골라보세요.</p></div>';
+ host.innerHTML=
+  '<div class="som-step"><span class="som-step-label">1. 오늘의 예산</span><div class="som-chips">'+budgetChips+'</div></div>'
+  +'<div class="som-step"><span class="som-step-label">2. 오늘의 자리 · 음식</span><div class="som-chips">'+moodChips+'</div></div>'
+  +'<div class="som-result-head">'
+   +'<div><strong>'+mObj.icon+' '+esc(mObj.label)+' · '+esc(bObj.label)+' 추천</strong><small>'+esc(mObj.desc)+'</small></div>'
+   +(total>3?'<button type="button" class="som-reroll-btn" id="somRerollBtn">🔄 다른 3병 ('+pageIdx+'/'+pageCount+')</button>':'')
+  +'</div>'
+  +'<div class="som-cards">'+cardsHtml+'</div>';
+}
+$('#sommelierBtn')?.addEventListener('click',()=>{
+ const curB=$('#budget')?.value||'';
+ if(curB==='0-20000')somState.budget='u20';
+ else if(curB==='20000-30000'||curB==='30000-50000')somState.budget='20_40';
+ else if(curB==='50000-100000')somState.budget='40_80';
+ else if(curB==='100000-')somState.budget='80p';
+ somState.offset=0;
+ renderSommelierModal();
+ const dlg=$('#sommelierDialog');
+ if(dlg&&!dlg.open)dlg.showModal();
+});
+$('#sommelierHost')?.addEventListener('click',e=>{
+ const bBtn=e.target.closest('[data-som-budget]');
+ if(bBtn){somState.budget=bBtn.dataset.somBudget;somState.offset=0;renderSommelierModal();return}
+ const mBtn=e.target.closest('[data-som-mood]');
+ if(mBtn){somState.mood=mBtn.dataset.somMood;somState.offset=0;renderSommelierModal();return}
+ if(e.target.closest('#somRerollBtn')){somState.offset+=1;renderSommelierModal();return}
+ const openBtn=e.target.closest('[data-som-open]');
+ if(openBtn){
+  const w=byId.get(openBtn.dataset.somOpen);
+  if(w){
+   $('#sommelierDialog')?.close();
+   openWine(w);
+  }
+ }
+});
 // ─── Browser Back Button (History API) Guard for Modals & State ───
-const MODAL_DIALOG_IDS=['searchOverlay','detail','tastingDialog','flavorDialog','compareDialog','sync','shareDialog'];
+const MODAL_DIALOG_IDS=['searchOverlay','detail','tastingDialog','flavorDialog','compareDialog','sync','shareDialog','sommelierDialog'];
 for(const mid of MODAL_DIALOG_IDS){
  const dlg=document.getElementById(mid);
  if(!dlg)continue;
@@ -2475,7 +2727,7 @@ window.addEventListener('popstate',e=>{
   const targetModal=st.modal||'';
   const targetWineId=st.wine||(new URLSearchParams(location.search).get('wine')||'');
   // Close any open secondary modals that don't match targetModal
-  for(const mid of ['shareDialog','tastingDialog','flavorDialog','compareDialog','sync','searchOverlay']){
+  for(const mid of ['shareDialog','tastingDialog','flavorDialog','compareDialog','sync','searchOverlay','sommelierDialog']){
    const dlg=document.getElementById(mid);
    if(dlg?.open&&targetModal!==mid)dlg.close();
   }

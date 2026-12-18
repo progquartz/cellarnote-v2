@@ -92,8 +92,9 @@ function splitAromas(str) {
     .filter(Boolean);
 }
 
-export function buildUserTasteProfile(notes, byId) {
+export function buildUserTasteProfile(notes, byId, { wishlistIds = [] } = {}) {
   const list = Array.isArray(notes) ? notes : [];
+  const wishList = Array.isArray(wishlistIds) ? wishlistIds : [];
   const uniqueWines = new Set();
   let starSum = 0;
   let starCnt = 0;
@@ -181,6 +182,71 @@ export function buildUserTasteProfile(notes, byId) {
     profileBuckets.set(pid, bucket);
   }
 
+  // Third pass: gently blend wishlisted drinks (not already reviewed) as positive taste signals
+  let wishlistCount = 0;
+  let wishlistAdded = 0;
+  for (const rawId of wishList) {
+    const wid = String(rawId);
+    const w = byId.get(wid);
+    if (!w) continue;
+    wishlistCount++;
+    if (uniqueWines.has(wid)) continue;
+    wishlistAdded++;
+    const prefDelta = 0.55;
+    const posWeight = 0.55;
+    const wPrice = Number(w.price || 0);
+    if (wPrice > 0 && priceCnt < 3) {
+      priceSum += wPrice;
+      priceCnt++;
+    }
+    const kind = w.kind || '';
+    if (kind && kind !== '미확인') {
+      kindCounts.set(kind, (kindCounts.get(kind) || 0) + 1);
+      const [s, c] = kindAffinity.get(kind) || [0, 0];
+      kindAffinity.set(kind, [s + prefDelta, c + 0.6]);
+    }
+    const country = w.country || '';
+    if (country && country !== '미확인') {
+      countryCounts.set(country, (countryCounts.get(country) || 0) + 1);
+      const [s, c] = countryAffinity.get(country) || [0, 0];
+      countryAffinity.set(country, [s + prefDelta, c + 0.6]);
+    }
+    const grapes = w.grapes || '';
+    if (grapes && grapes !== '미확인') {
+      const [s, c] = grapeAffinity.get(grapes) || [0, 0];
+      grapeAffinity.set(grapes, [s + prefDelta, c + 0.6]);
+    }
+    const merged = getMergedFlavor(w, null, true);
+    if (merged?.aromas?.size) {
+      const topWishAromas = [...merged.aromas.entries()]
+        .sort((a, b) => (b[1]?.intensity || 0) - (a[1]?.intensity || 0))
+        .slice(0, 4);
+      for (const [aName] of topWishAromas) {
+        const rec = aromaPref.get(aName) || { weight: 0, posCount: 0, total: 0 };
+        rec.weight += prefDelta * 0.8;
+        rec.posCount += 0.5;
+        rec.total += 0.6;
+        aromaPref.set(aName, rec);
+      }
+    }
+    const pid = profileKeyForItem(w);
+    const prof = SHEET_PROFILES[pid] || SHEET_PROFILES.wine;
+    const bucket = profileBuckets.get(pid) || { count: 0, axisSums: {}, axisCounts: {}, likedAxisSums: {}, likedAxisWeights: {} };
+    bucket.count += 0.6;
+    if (merged?.taste) {
+      for (const row of prof.tasteRows) {
+        const v = Number(merged.taste[row.key]?.val || 0);
+        if (v >= 1 && v <= 5) {
+          bucket.axisSums[row.key] = (bucket.axisSums[row.key] || 0) + v * 0.6;
+          bucket.axisCounts[row.key] = (bucket.axisCounts[row.key] || 0) + 0.6;
+          bucket.likedAxisSums[row.key] = (bucket.likedAxisSums[row.key] || 0) + v * posWeight;
+          bucket.likedAxisWeights[row.key] = (bucket.likedAxisWeights[row.key] || 0) + posWeight;
+        }
+      }
+    }
+    profileBuckets.set(pid, bucket);
+  }
+
   // Compute top aromas (prioritizing high-rated notes)
   const topAromas = [...aromaPref.entries()]
     .map(([name, r]) => ({ name, score: r.weight + r.posCount * 0.4, count: r.total }))
@@ -225,10 +291,15 @@ export function buildUserTasteProfile(notes, byId) {
     .sort((a, b) => b[1].count - a[1].count)[0]?.[0] || 'wine';
 
   // Global Bayesian confidence: N / (N + 5) prevents small-sample overconfidence
-  const confidence = list.length / (list.length + 5);
+  const effectiveSignals = list.length + wishlistAdded * 0.55;
+  const hasTasteSignals = list.length > 0 || wishlistAdded > 0;
+  const confidence = effectiveSignals / (effectiveSignals + 5);
 
   return {
     totalNotes: list.length,
+    wishlistCount,
+    wishlistAdded,
+    hasTasteSignals,
     uniqueWines: uniqueWines.size,
     avgStars: starCnt ? avgStars : 0,
     avgPrice: priceCnt ? Math.round(priceSum / priceCnt) : 0,
@@ -242,7 +313,7 @@ export function buildUserTasteProfile(notes, byId) {
     profileStats,
     primaryProfile,
     confidence,
-    readyForMatch: list.length >= 3,
+    readyForMatch: list.length >= 2 || (list.length + wishlistAdded) >= 3,
   };
 }
 
@@ -252,7 +323,7 @@ export function buildUserTasteProfile(notes, byId) {
  * Returns { bonus, signalCount, confidence } so both rec(w) = value(w) + bonus and match % stay unified.
  */
 export function computeTasteBonus(wine, userProfile, personalNotes = null) {
-  if (!userProfile || userProfile.totalNotes === 0 || !wine) {
+  if (!userProfile || !userProfile.hasTasteSignals || !wine) {
     return { bonus: 0, signalCount: 0, confidence: 0 };
   }
   const merged = getMergedFlavor(wine, personalNotes, true);
@@ -339,7 +410,7 @@ export function computeTasteMatch(wine, userProfile, personalNotes = null) {
 }
 
 export function renderTasteDashboard(userProfile) {
-  if (!userProfile || userProfile.totalNotes === 0) return '';
+  if (!userProfile || !userProfile.hasTasteSignals) return '';
   const pid = userProfile.primaryProfile;
   const prof = SHEET_PROFILES[pid] || SHEET_PROFILES.wine;
   const pStat = userProfile.profileStats[pid];
@@ -347,10 +418,14 @@ export function renderTasteDashboard(userProfile) {
 
   const avgStarText = userProfile.avgStars ? `★ ${userProfile.avgStars.toFixed(1)}` : '—';
   const avgPriceText = userProfile.avgPrice ? `${userProfile.avgPrice.toLocaleString('ko-KR')}원` : '—';
+  const basisParts = [];
+  if (userProfile.totalNotes > 0) basisParts.push(`기록 ${userProfile.totalNotes}건`);
+  if (userProfile.wishlistCount > 0) basisParts.push(`찜 ${userProfile.wishlistCount}종`);
+  const basisLabel = basisParts.join(' · ') || '취향';
 
   const topAromasHtml = userProfile.topAromas.length
     ? userProfile.topAromas
-        .map(a => `<span class="td-chip is-aroma">${esc(a.name)} <small>${a.count}</small></span>`)
+        .map(a => `<span class="td-chip is-aroma">${esc(a.name)} <small>${Math.max(1, Math.round(a.count))}</small></span>`)
         .join('')
     : '<span class="td-muted">아로마를 기록하면 좋아하는 향 TOP 6가 표시됩니다</span>';
 
@@ -367,7 +442,7 @@ export function renderTasteDashboard(userProfile) {
       <div class="td-head">
         <div>
           <strong>📊 나의 술 취향 대시보드</strong>
-          <small>${userProfile.readyForMatch ? `기록 ${userProfile.totalNotes}건 기반 · 가성비 점수에 취향 보정(최대 ±20점)과 일치도(%)가 반영됩니다` : '3건 이상 기록하면 카탈로그에 내 취향 일치도(%)가 자동 표시됩니다'}</small>
+          <small>${userProfile.readyForMatch ? `${basisLabel} 기반 · 가성비 점수에 취향 보정(최대 ±20점)과 일치도(%)가 반영됩니다` : '시음 기록 또는 찜 3종 이상 모이면 카탈로그에 내 취향 일치도(%)가 자동 표시됩니다'}</small>
         </div>
       </div>
       <div class="td-stats">

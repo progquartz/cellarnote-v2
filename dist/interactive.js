@@ -891,6 +891,44 @@
         prevBtn.addEventListener('click', () => stepDetail(-1));
         nextBtn.addEventListener('click', () => stepDetail(1));
       }
+
+      // 8b. Mobile Horizontal Swipe inside Detail Modal (swipe left = next, swipe right = prev)
+      let swX = 0, swY = 0, swT = 0, swActive = false;
+      detailDialog.addEventListener('touchstart', e => {
+        if (!detailDialog.open || e.touches.length !== 1) { swActive = false; return; }
+        const t = e.target;
+        if (t?.closest('input, textarea, select, .detail-rating-strip, .pair-chip-row')) {
+          swActive = false;
+          return;
+        }
+        swX = e.touches[0].clientX;
+        swY = e.touches[0].clientY;
+        swT = Date.now();
+        swActive = true;
+      }, { passive: true });
+      detailDialog.addEventListener('touchcancel', () => { swActive = false; }, { passive: true });
+      detailDialog.addEventListener('touchend', e => {
+        if (!swActive || !detailDialog.open || !e.changedTouches.length) return;
+        swActive = false;
+        const dt = Date.now() - swT;
+        if (dt > 650) return;
+        const dx = e.changedTouches[0].clientX - swX;
+        const dy = e.changedTouches[0].clientY - swY;
+        if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        const delta = dx < 0 ? 1 : -1;
+        const prevIdx = activeCardIndex;
+        stepDetail(delta);
+        if (activeCardIndex !== prevIdx) {
+          const inside = detailDialog.querySelector('#inside');
+          if (inside) {
+            const cls = delta > 0 ? 'is-swipe-next' : 'is-swipe-prev';
+            inside.classList.remove('is-swipe-next', 'is-swipe-prev');
+            void inside.offsetWidth;
+            inside.classList.add(cls);
+            setTimeout(() => inside.classList.remove(cls), 260);
+          }
+        }
+      }, { passive: true });
     }
 
     // Global Keyboard Navigation ('/', 'Escape', 'ArrowLeft', 'ArrowRight')

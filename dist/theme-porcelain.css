@@ -5283,3 +5283,411 @@ button.pair-chip.is-clickable i {
 button.pair-chip.is-clickable:hover i {
   color: #9a3412;
 }
+
+/* ─── Universal Detail Taste Profile Alignment ─── */
+.bb-meters {
+  gap: 9px 22px;
+}
+
+.bb-row {
+  grid-template-columns: 64px 48px auto 40px 28px;
+  gap: 6px;
+}
+
+.bb-row strong {
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.bb-pole {
+  white-space: nowrap;
+}
+
+/* ─── Price-drop / Recent-low Badges ─── */
+.card-drop-tag,
+.detail-drop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+  white-space: nowrap;
+}
+
+.card-drop-tag.is-recent,
+.detail-drop-badge.is-recent {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  color: #9f1239;
+  border-color: #fda4af;
+}
+
+.detail-drop-badge {
+  vertical-align: middle;
+  margin-left: 4px;
+  font-size: 11.5px;
+  padding: 3px 8px;
+}
+
+.wish-sale-banner strong.is-drop {
+  color: #be123c;
+}
+
+/* ─── Detail Share Button & Swipe Feedback ─── */
+.dq-share-btn {
+  background: #f8f9fb;
+  border-color: #dce2ec;
+  color: var(--sp-ink);
+}
+
+.dq-share-btn:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+@keyframes spSwipeInNext {
+  from { opacity: 0.55; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes spSwipeInPrev {
+  from { opacity: 0.55; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+#inside.is-swipe-next {
+  animation: spSwipeInNext 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#inside.is-swipe-prev {
+  animation: spSwipeInPrev 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ─── "오늘 뭐 마시지?" Quick 3-Bottle Sommelier ─── */
+.sommelier-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #e7d5b6;
+  background: linear-gradient(135deg, #fffbf2 0%, #fef3dc 100%);
+  color: #7c4a12;
+  font-family: var(--sp-font);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(124, 74, 18, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.sommelier-trigger-btn:hover {
+  background: linear-gradient(135deg, #fef3dc 0%, #fde6ba 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(124, 74, 18, 0.14);
+}
+
+.som-dialog {
+  width: min(620px, calc(100vw - 24px));
+  max-height: min(88vh, 820px);
+}
+
+.som-host {
+  padding: 16px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.som-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.som-step-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sp-ink-2);
+  letter-spacing: -0.01em;
+}
+
+.som-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.som-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e6ed;
+  background: #f8f9fb;
+  color: var(--sp-ink);
+  font-family: var(--sp-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.som-chip:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+.som-chip.is-on {
+  background: #1a1d23;
+  border-color: #1a1d23;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(26, 29, 35, 0.16);
+}
+
+.som-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #eceff4;
+}
+
+.som-result-head strong {
+  display: block;
+  font-size: 14px;
+  color: var(--sp-ink);
+}
+
+.som-result-head small {
+  display: block;
+  font-size: 12px;
+  color: var(--sp-ink-3);
+  margin-top: 2px;
+}
+
+.som-reroll-btn {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #dce2ec;
+  background: #ffffff;
+  color: var(--sp-ink);
+  font-family: var(--sp-font);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.som-reroll-btn:hover {
+  background: #f3f5f8;
+  border-color: #1a1d23;
+}
+
+.som-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.som-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #e6e9ef;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.som-card:hover {
+  transform: translateY(-1px);
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px rgba(26, 29, 35, 0.08);
+}
+
+.som-rank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #1a1d23;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.som-thumb {
+  width: 64px;
+  height: 82px;
+  border-radius: 10px;
+  background: #f6f7f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.som-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.som-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.som-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--sp-ink-3);
+}
+
+.som-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: var(--sp-ink);
+}
+
+.som-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sp-ink);
+  line-height: 1.3;
+}
+
+.som-price {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--sp-ink);
+}
+
+.som-price del {
+  font-size: 11.5px;
+  color: var(--sp-ink-3);
+}
+
+.som-reason {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #4b5563;
+  line-height: 1.35;
+}
+
+.som-arrow {
+  font-size: 15px;
+  color: var(--sp-ink-3);
+  text-align: right;
+}
+
+.som-empty {
+  padding: 28px 16px;
+  text-align: center;
+  border-radius: 12px;
+  background: #f8f9fb;
+  color: var(--sp-ink-2);
+}
+
+.som-empty strong {
+  display: block;
+  font-size: 14px;
+  color: var(--sp-ink);
+  margin-bottom: 4px;
+}
+
+.som-empty p {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* ─── Mobile PWA Safe-Area Polish ─── */
+@supports (padding: env(safe-area-inset-bottom)) {
+  @media (max-width: 720px) {
+    body {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    dialog.detail-dialog #inside,
+    dialog.ts-dialog .som-host,
+    dialog.so-dialog .so-body,
+    .ts-foot {
+      padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .cmp-tray,
+    .scroll-top-btn {
+      bottom: calc(18px + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+@media (max-width: 720px) {
+  .sommelier-trigger-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .som-dialog {
+    width: calc(100vw - 14px);
+    max-height: 92dvh;
+  }
+
+  .som-host {
+    padding: 12px 13px 18px;
+  }
+
+  .som-result-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .som-card {
+    grid-template-columns: 54px minmax(0, 1fr) 16px;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .som-thumb {
+    width: 54px;
+    height: 70px;
+  }
+}

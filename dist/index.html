@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Cellar Notes · 와인 시음장</title>
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261217f">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261218b">
 </head>
 <body>
   <header>
@@ -74,6 +74,7 @@
       <div class="list-bar">
         <p id="count"></p>
         <div class="list-controls">
+          <button type="button" id="sommelierBtn" class="sommelier-trigger-btn" aria-haspopup="dialog">✨ 오늘 뭐 마시지?</button>
           <select id="pageSize" aria-label="페이지당 표시 개수">
             <option value="12">12개씩</option>
             <option value="24">24개씩</option>
@@ -143,6 +144,14 @@
     <div id="shareHost"></div>
   </dialog>
 
+  <dialog id="sommelierDialog" class="ts-dialog som-dialog" aria-label="오늘 뭐 마시지? 3병 퀵 추천">
+    <div class="ts-dialog-head">
+      <strong>✨ 오늘 뭐 마시지? · 3병 퀵 추천</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
+    <div id="sommelierHost" class="som-host"></div>
+  </dialog>
+
   <dialog id="sync">
     <button class="close" aria-label="닫기">×</button>
     <h2>기기 동기화</h2>
@@ -202,7 +211,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261217h"></script></script>
-  <script defer src="interactive.js?v=20261217a"></script>
+  <script type="module" src="app.js?v=20261218b"></script>
+  <script defer src="interactive.js?v=20261218a"></script>
 </body>
 </html>

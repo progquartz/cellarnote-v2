@@ -658,7 +658,7 @@ export function computeBoostScore(w, boosts, { getMergedFlavor, bunkerTaste, get
         }
         continue;
       }
-      if (userTasteProfile?.totalNotes > 0) {
+      if (userTasteProfile?.hasTasteSignals) {
         const { bonus, signalCount } = getTasteBonus(w);
         total += Math.max(0, Math.round(bonus * 3.2 + Math.min(20, signalCount * 4)));
       }
@@ -1114,12 +1114,17 @@ export function createSearchOverlay({
       }
     } else {
       const prof = getUserTasteProfile?.();
-      const hasNotes = Boolean(prof && prof.totalNotes > 0);
+      const hasSignals = Boolean(prof && prof.hasTasteSignals);
+      const personalLabel = prof?.totalNotes > 0 && prof?.wishlistCount > 0
+        ? `내 기록(${prof.totalNotes}) · 찜(${prof.wishlistCount}) 기반 맞춤 추천`
+        : prof?.totalNotes > 0
+          ? `내 시음 기록(${prof.totalNotes}건) 기반 맞춤 추천`
+          : `내 찜 목록(${prof?.wishlistCount || 0}종) 기반 맞춤 추천`;
       panelHtml = `
-        ${hasNotes ? `
+        ${hasSignals ? `
           <button type="button" class="so-intent-line" data-personal-go="1">
             <span class="so-il-icon">✨</span>
-            <span class="so-il-text"><strong>내 시음 기록(${prof.totalNotes}건) 기반 맞춤 추천</strong></span>
+            <span class="so-il-text"><strong>${personalLabel}</strong></span>
             <span class="so-il-cta">적용 →</span>
           </button>
         ` : ''}

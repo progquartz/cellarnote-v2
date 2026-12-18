@@ -317,7 +317,7 @@ export const DRINK_TREE = [
     id: 'gin_vodka',
     label: '진 · 보드카',
     icon: '🍸',
-    category: 'spirits',
+    category: 'gin_vodka',
     subs: [
       { kind: '진', label: '진 (Gin)', icon: '🌿', desc: '주니퍼·시트러스 보태니컬' },
       { kind: '보드카', label: '보드카 (Vodka)', icon: '❄️', desc: '잡미 없이 깔끔·크리미한 순수함' },
@@ -327,7 +327,7 @@ export const DRINK_TREE = [
     id: 'rum_tequila',
     label: '럼 · 데킬라',
     icon: '🏝️',
-    category: 'spirits',
+    category: 'rum_tequila',
     subs: [
       { kind: '럼', label: '럼 (Rum)', icon: '🥥', desc: '사탕수수·당밀·열대과일·바닐라' },
       { kind: '데킬라', label: '데킬라', icon: '🌵', desc: '100% 블루 아가베와 라임' },
@@ -338,7 +338,7 @@ export const DRINK_TREE = [
     id: 'brandy_liqueur',
     label: '브랜디 · 리큐르',
     icon: '🍹',
-    category: 'spirits',
+    category: 'brandy_liqueur',
     subs: [
       { kind: '브랜디', label: '브랜디 · 꼬냑', icon: '🍇', desc: '우아한 건과일과 란시오 여운' },
       { kind: '리큐르', label: '리큐르', icon: '🍊', desc: '과일·허브·크림·커피 홈텐딩' },
@@ -372,7 +372,7 @@ export const DRINK_TREE = [
     id: 'korean',
     label: '전통주 · 우리술',
     icon: '🏺',
-    category: 'beer',
+    category: 'korean',
     subs: [
       { kind: '증류주', label: '증류식 소주', icon: '🥃', desc: '깔끔한 쌀 증류 · 오크 숙성' },
       { kind: '발효주', label: '막걸리 · 탁주', icon: '🥣', desc: '구수한 누룩과 부드러운 바디' },
@@ -764,6 +764,20 @@ const STYLE_FOOD_BONUSES = [
   { re: /버번|bourbon|테네시|잭\s*다니엘|메이커스|와일드\s*터키/i, keys: ['meat:steak', 'snack:jerky', 'snack:nuts', 'dessert:chocolate'] },
   { re: /데킬라|tequila|메즈칼|mezcal/i, keys: ['snack:taco', 'seafood:oyster', 'western:gambas'] },
 ];
+
+export function findDrinkBoostByCategory(catId) {
+  if (!catId) return null;
+  const maj = DRINK_TREE.find(x => x.category === catId || x.id === catId);
+  if (!maj) return null;
+  return {
+    id: `drink:${maj.id}:all`,
+    type: 'kind',
+    label: `${maj.icon} ${maj.label} 전체`,
+    badge: `${maj.icon} ${maj.label}`,
+    category: maj.category,
+    kinds: [...new Set(maj.subs.map(s => s.kind))],
+  };
+}
 
 export function findFoodBoostByKey(foodKey) {
   if (!foodKey || !String(foodKey).includes(':')) return null;

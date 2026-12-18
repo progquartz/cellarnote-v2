@@ -33,9 +33,9 @@ import {
  renderCompareModalBody,
  renderTasteDashboard,
  toggleWishlistItem,
-} from './insights.js?v=20261215a';
+} from './insights.js?v=20261218c';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
-import {computeBoostScore,createSearchOverlay,findFoodBoostByKey,matchesDrinkBoost,resolveDrinkPairings} from './search-overlay.js?v=20261217h';
+import {computeBoostScore,createSearchOverlay,findDrinkBoostByCategory,findFoodBoostByKey,matchesDrinkBoost,resolveDrinkPairings} from './search-overlay.js?v=20261218c';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -199,12 +199,28 @@ const CATEGORIES=[
  {id:'all',label:'전체 보기',icon:'🍾'},
  {id:'wine',label:'와인',icon:'🍷'},
  {id:'whisky',label:'위스키',icon:'🥃'},
- {id:'spirits',label:'스피릿 · 리큐르',icon:'🍸'},
+ {id:'gin_vodka',label:'진 · 보드카',icon:'🍸'},
+ {id:'rum_tequila',label:'럼 · 데킬라',icon:'🏝️'},
+ {id:'brandy_liqueur',label:'브랜디 · 리큐르',icon:'🍹'},
  {id:'sake',label:'사케 · 중국술',icon:'🍶'},
+ {id:'beer',label:'맥주 · 사이더',icon:'🍺'},
+ {id:'korean',label:'전통주 · 우리술',icon:'🏺'},
  {id:'etc',label:'미니어쳐',icon:'🧪'},
- {id:'beer',label:'맥주 · 전통주',icon:'🍺'},
 ];
-function itemCategory(w){return w.category||'wine'}
+function itemCategory(w){
+ const raw=w?.category||'wine';
+ const k=String(w?.kind||'').trim();
+ if(raw==='spirits'){
+  if(k==='진'||k==='보드카'||/진|보드카/.test(k))return 'gin_vodka';
+  if(k==='럼'||k==='데킬라'||k==='메즈칼'||/럼|데킬라|테킬라|메즈칼/.test(k))return 'rum_tequila';
+  return 'brandy_liqueur';
+ }
+ if(raw==='beer'){
+  if(/증류주|발효주|약주|미드|전통주|소주|막걸리|청주|탁주/.test(k))return 'korean';
+  return 'beer';
+ }
+ return raw;
+}
 const PAGE_SIZE_KEY='cellarnote-page-size', VALID_SIZES=[12,24,48,96,200];
 let pageSize=Number(safeGet(PAGE_SIZE_KEY,'24'));
 if(!VALID_SIZES.includes(pageSize))pageSize=24;
@@ -244,6 +260,12 @@ function renderRecBubbleBar(){
   +'<button type="button" class="rec-bubble-add" data-add-boost="1">+ 조건 추가</button>'
   +(activeRecBoosts.length>=2?'<button type="button" class="rec-bubble-clear" data-clear-boosts="1">전체 해제</button>':'');
 }
+function syncKindBoostForCategory(catId){
+ const nonKind=activeRecBoosts.filter(b=>b.type!=='kind');
+ const b=findDrinkBoostByCategory(catId);
+ activeRecBoosts=b?[...nonKind,b]:nonKind;
+ renderRecBubbleBar();
+}
 function addRecBoost(boost){
  if(!boost)return;
  const next=activeRecBoosts.filter(b=>{
@@ -254,16 +276,35 @@ function addRecBoost(boost){
  });
  next.push(boost);
  activeRecBoosts=next;
+ if(boost.type==='kind'&&boost.category&&category!=='journal'&&category!=='wishlist'){
+  if(CATEGORIES.some(c=>c.id===boost.category)){
+   category=boost.category;
+   const typeEl=$('#type');
+   if(typeEl)typeEl.value='';
+  }
+ }
  renderRecBubbleBar();
 }
 function removeRecBoost(id){
+ const removed=activeRecBoosts.find(b=>b.id===id);
  activeRecBoosts=activeRecBoosts.filter(b=>b.id!==id);
+ if(removed?.type==='kind'&&category!=='journal'&&category!=='wishlist'){
+  category='all';
+  const typeEl=$('#type');
+  if(typeEl)typeEl.value='';
+ }
  renderRecBubbleBar();
  page=0;visibleCount=pageSize;
  render();
 }
 function clearRecBoosts(){
+ const hadKind=activeRecBoosts.some(b=>b.type==='kind');
  activeRecBoosts=[];
+ if(hadKind&&category!=='journal'&&category!=='wishlist'){
+  category='all';
+  const typeEl=$('#type');
+  if(typeEl)typeEl.value='';
+ }
  renderRecBubbleBar();
 }
 let isRestoringPopState=false,pendingDeepLinkWineId='',pendingDeepLinkType='';
@@ -390,7 +431,7 @@ function syncAppHistory({push=false,modal='',wine=''}={}){
 function restoreInitialUrlState(){
  const p=new URLSearchParams(location.search);
  const cat=p.get('cat');
- if(cat&&(cat==='journal'||cat==='wishlist'||CATEGORIES.some(c=>c.id===cat)))category=cat;
+ if(cat&&(cat==='journal'||cat==='wishlist'||CATEGORIES.some(c=>c.id===cat))){category=cat;syncKindBoostForCategory(category)}
  const tb=p.get('tab');
  if(tb&&['all','official','jamsil','dailyshot','dailyshot-store'].includes(tb))tab=tb;
  const q=p.get('q');
@@ -439,14 +480,10 @@ function currentFlavorProfile(){
   const byKind=profileKeyForItem({category,kind:typeVal});
   if(SHEET_PROFILES[byKind])return byKind;
  }
- if(category==='wine'||category==='whisky'||category==='sake')return category;
- if(category==='spirits'){
-  const spiritPids=new Set(['vodka','gin','rum','tequila','brandy','liqueur']);
-  return spiritPids.has(activeFlavorProfile)?activeFlavorProfile:'vodka';
- }
- if(category==='beer'){
-  return activeFlavorProfile==='korean'?'korean':'beer';
- }
+ if(category==='wine'||category==='whisky'||category==='sake'||category==='beer'||category==='korean')return category;
+ if(category==='gin_vodka')return activeFlavorProfile==='gin'?'gin':'vodka';
+ if(category==='rum_tequila')return activeFlavorProfile==='tequila'?'tequila':'rum';
+ if(category==='brandy_liqueur')return activeFlavorProfile==='brandy'?'brandy':'liqueur';
  return SHEET_PROFILES[activeFlavorProfile]?activeFlavorProfile:'wine';
 }
 function currentFlavorFilter(){
@@ -1456,10 +1493,12 @@ $('#sidebar').onclick=e=>{
  if(!btn)return;
  const next=btn.dataset.cat;
  setMobileMenu(false);
- if(next===category)return;
+ const hadSubKind=activeRecBoosts.some(b=>b.type==='kind'&&!String(b.id||'').endsWith(':all'));
+ if(next===category&&!hadSubKind)return;
  if((category==='journal'||category==='wishlist')&&next!=='journal'&&next!=='wishlist')$('#stock').value='in';
  category=next;
  if(category==='journal'||category==='wishlist')$('#stock').value='';
+ syncKindBoostForCategory(next);
  page=0;visibleCount=pageSize;$('#type').value='';
  closeSearchPopover();
  render();
@@ -1470,7 +1509,7 @@ const searchOverlay=createSearchOverlay({
  dialogEl:$('#searchOverlay'),
  getPool:()=>{
   const isPersonal=category==='journal'||category==='wishlist';
-  const catAll=getCategoryPool(category);
+  const catAll=isPersonal?getCategoryPool(category):data.filter(w=>w.source!=='jamsil');
   const base=isPersonal?catAll:filterByChannel(catAll,tab);
   const isStoreOnly=w=>w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup;
   return excludeStoreOnly?base.filter(w=>!isStoreOnly(w)):base;
@@ -1702,7 +1741,7 @@ $('#excludeStore')?.addEventListener('click',()=>{
  if($('#detail')?.open&&active)detail(active,{fromHistory:true});
 });
 function openFlavorModal(){
- const allowSwitch=category==='all'||category==='journal'||category==='wishlist'||category==='spirits'||category==='etc'||category==='beer';
+ const allowSwitch=category==='all'||category==='journal'||category==='wishlist'||category==='gin_vodka'||category==='rum_tequila'||category==='brandy_liqueur'||category==='etc';
  const initProf=currentFlavorProfile();
  if(!flavorFilters[initProf])flavorFilters[initProf]=createEmptyFlavorFilter(initProf);
  openFlavorSearchDialog($('#flavorDialog'),$('#flavorHost'),{
@@ -2742,7 +2781,7 @@ window.addEventListener('popstate',e=>{
   }
   // Restore main filter/category/tab state if present
   let needRender=false;
-  if(st.cat&&st.cat!==category){category=st.cat;needRender=true}
+  if(st.cat&&st.cat!==category){category=st.cat;syncKindBoostForCategory(category);needRender=true}
   if(st.tab&&st.tab!==tab){tab=st.tab;needRender=true}
   if(st.q!==undefined&&$('#search')&&$('#search').value!==st.q){$('#search').value=st.q;needRender=true}
   if(st.budget!==undefined&&$('#budget')&&$('#budget').value!==st.budget){

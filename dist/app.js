@@ -1405,7 +1405,7 @@ function render(){
    dbLoadState.wave=1;
    scheduleRender(true);
    await Promise.all([
-    loadScriptAsync('stock.js?v=20261207c'),
+    loadScriptAsync('stock.js?v=20261218d'),
     loadScriptAsync('prices.js?v=20261207c'),
     loadScriptAsync('liquor_ratings.js?v=20261207c'),
     loadScriptAsync('liquor_taste.js?v=20261207c'),
@@ -1818,6 +1818,36 @@ function itemCode(w){
  }catch{}
  return null;
 }
+const bunkerStores=[['2361','잠실점'],['2201','서울역점'],['2726','상무점'],['663','창원중앙점']];
+async function loadStoreStock(host){
+ const itemCd=host.dataset.itemCode;
+ const states=await Promise.all(bunkerStores.map(async ([strCd])=>{
+  try{
+   const response=await fetch('https://www.bottlebunker.biz/apis/web/product/store/info',{
+    method:'POST',signal:AbortSignal.timeout(6000),
+    headers:{'Content-Type':'application/json','x-ssp-channel':'3','x-ssp-gateway-service-id':'BOTTLEBUNKER'},
+    body:JSON.stringify({itemCd,strCd})
+   });
+   if(!response.ok)return;
+   const result=await response.json();
+   const store=result.data?.storeInfo;
+   if(result.code==='S0000'&&String(store?.str_cd)===strCd)return store.out_of_stock;
+  }catch{}
+ }));
+ if(!host.isConnected)return;
+ const [status,,qty]=window.STOCK?.['official-'+itemCd]||[];
+ const count=states.filter(flag=>flag==='N').length;
+ const conflict=status==='out'||(Number.isFinite(qty)&&qty<count);
+ host.replaceChildren();
+ bunkerStores.forEach(([,name],i)=>{
+  if(states[i]!=='N')return;
+  const row=document.createElement('div');
+  row.textContent=name+' - '+(conflict?'확인 필요':'재고 있음');
+  host.append(row);
+ });
+ if(!count)host.textContent=states.every(flag=>flag==='Y')?'전 지점 품절':'지점 재고 미확인';
+ else if(!conflict)host.classList.add('is-in');
+}
 function liquorProfile(w){
  if(w.itemTp!=='LIQUOR')return null;
  if(w.liquorProfile)return w.liquorProfile;
@@ -2203,6 +2233,14 @@ function detail(w,{fromHistory=false}={}){
   ?w.offers
   :(w.price>0?[[w.source==='dailyshot'?(w.pickupLabel||'데일리샷 픽업'):w.source==='jamsil'?'보틀벙커 잠실':'보틀벙커',w.price,w.basePrice||w.price,stock(w)[0],w.url||'',w.source]]:[]);
  const topOffers=offerRows.slice(0,3);
+ const storeCodes=new Set();
+ function storeStockHtml(o){
+  if(isLiq||!['official','bottlebunker','jamsil'].includes(o[5]))return '';
+  const code=itemCode({url:o[4]})||(w.source==='official'&&o[5]!=='jamsil'?itemCode(w):null);
+  if(!code||!/^\d+$/.test(code)||storeCodes.has(code))return '';
+  storeCodes.add(code);
+  return '<div class="pc-stores" data-item-code="'+code+'" aria-live="polite">지점 재고 확인 중…</div>';
+ }
  const maxOfferPrice=offerRows.reduce((m,o)=>Math.max(m,Number(o[1])||0),0);
  const saveDiff=offerRows.length>=2&&maxOfferPrice>w.price?maxOfferPrice-w.price:0;
  const priceCompareHtml=offerRows.length
@@ -2223,6 +2261,7 @@ function detail(w,{fromHistory=false}={}){
             +'<strong class="pc-price">'+money(o[1])+'</strong>'
             +'<span class="pc-go" aria-hidden="true">↗</span>'
           +'</a>'
+          +storeStockHtml(o)
         +'</li>';
       }).join('')
     +'</ul>'
@@ -2282,6 +2321,7 @@ function detail(w,{fromHistory=false}={}){
   +renderDetailPairingBox(w)
   +renderSimilarSection(w)
   +factsHtml;
+ $('#inside').querySelectorAll('.pc-stores').forEach(loadStoreStock);
  if(!wasOpen){
   $('#detail').showModal();
   if(!fromHistory)syncAppHistory({push:true,modal:'detail',wine:String(w.id)});

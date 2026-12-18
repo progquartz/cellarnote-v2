@@ -2108,6 +2108,17 @@ dialog::backdrop,
   transition: background 0.14s ease, color 0.14s ease;
 }
 
+.pc-stores {
+  padding: 3px 6px 4px 27px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--sp-ink-2);
+}
+
+.pc-stores.is-in {
+  color: var(--sp-ok);
+}
+
 .pc-row.is-best a {
   background: var(--sp-surface);
   color: var(--sp-ink);

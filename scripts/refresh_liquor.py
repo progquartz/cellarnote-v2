@@ -220,8 +220,8 @@ def refresh_catalog_and_stock():
 
         # Re-export full dist/stock.js from SQLite so wine + liquor stay unified
         all_stock = {
-            pid: [st, chk]
-            for pid, st, chk in db.execute('SELECT product_id, status, checked_at FROM stock')
+            pid: [st, chk, qty]
+            for pid, st, chk, qty in db.execute('SELECT product_id, status, checked_at, quantity FROM stock')
         }
         tmp_st = STOCK_JS_PATH.with_suffix('.tmp')
         tmp_st.write_text('window.STOCK=' + json.dumps(all_stock, separators=(',', ':')) + ';\n', encoding='utf-8')

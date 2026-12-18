@@ -104,11 +104,11 @@ def refresh():
         db.execute('CREATE TABLE IF NOT EXISTS stock(product_id TEXT PRIMARY KEY, item_code TEXT, store_scope TEXT NOT NULL, status TEXT NOT NULL, quantity NUMERIC, checked_at TEXT)')
         db.execute("DELETE FROM stock WHERE product_id NOT LIKE 'liquor-%'")
         db.executemany('INSERT OR REPLACE INTO stock VALUES(?,?,?,?,?,?)', rows)
-        all_rows = db.execute('SELECT product_id, status, checked_at FROM stock').fetchall()
+        all_rows = db.execute('SELECT product_id, status, checked_at, quantity FROM stock').fetchall()
         update_price_tracker(db, price_updates)
         total_p, disc_p = export_prices_js(db, catalog_prices)
         print(f'Exported dist/prices.js: {total_p} price updates ({disc_p} discounted)', flush=True)
-    projection = {key:[state,checked] for key,state,checked in all_rows}
+    projection = {key:[state,checked,qty] for key,state,checked,qty in all_rows}
     output = ROOT/'dist/stock.js'
     tmp = output.with_suffix('.tmp')
     tmp.write_text('window.STOCK='+json.dumps(projection,separators=(',',':'))+';\n')

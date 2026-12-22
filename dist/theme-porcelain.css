@@ -6431,17 +6431,24 @@ dialog .close:focus:not(:focus-visible),
   color: #14532d;
 }
 
-.card-owned-pill {
+.card-owned-bookmark {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: #ecfdf5;
-  color: #166534;
-  border: 1px solid #a7f3d0;
+  justify-content: center;
+  padding: 5px 9px 9px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #ffffff;
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5px), 0 100%);
+  filter: drop-shadow(0 2px 5px rgba(5, 150, 105, 0.3));
+  pointer-events: none;
   white-space: nowrap;
 }
 
@@ -6529,4 +6536,196 @@ dialog .close:focus:not(:focus-visible),
 
 .ts-cellar-deduct-bar.is-zero .ts-cd-suffix small {
   color: var(--sp-ink-3);
+}
+
+/* ==========================================================================
+   Modern Value Grades (S/A/B/C) & Refined Price / Deal Indicators
+   ========================================================================== */
+/* Card Value Grade Pill */
+.card-grade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sp-ink-3);
+  white-space: nowrap;
+}
+
+.card-grade-pill em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.card-grade-pill.is-grade-s {
+  color: #78531a;
+}
+
+.card-grade-pill.is-grade-s em {
+  background: linear-gradient(135deg, #1f1f24 0%, #322c24 100%);
+  color: #f3d285;
+  box-shadow: 0 1px 4px rgba(24, 24, 27, 0.22);
+}
+
+.card-grade-pill.is-grade-a {
+  color: #065f46;
+}
+
+.card-grade-pill.is-grade-a em {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.card-grade-pill.is-grade-b em {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.card-grade-pill.is-grade-c em {
+  background: #f8fafc;
+  color: #94a3b8;
+  border: 1px solid #e2e8f0;
+}
+
+/* Upgraded Detail Grade Badges (Porcelain Luxury Tone) */
+.grade-badge {
+  width: auto;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-badge.is-grade-s {
+  background: linear-gradient(135deg, #18181b 0%, #2f281f 100%);
+  color: #f4d384;
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.24);
+}
+
+.grade-badge.is-grade-a {
+  background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.2);
+}
+
+.grade-badge.is-grade-b {
+  background: #e9eef5;
+  color: #334155;
+}
+
+.grade-badge.is-grade-c {
+  background: #f4f6f9;
+  color: #64748b;
+}
+
+.fact-tile--grade.is-grade-s {
+  background: linear-gradient(135deg, #fffdf7 0%, #fdf6e7 100%);
+  border-color: #ebd5a7;
+}
+
+.fact-tile--grade.is-grade-a {
+  background: #f3fbf7;
+  border-color: #bfead5;
+}
+
+/* Modern Card Price Row (Clean Typography, Zero Duplicate Tags) */
+.card .price-sale .dc-pct {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #e11d48;
+  letter-spacing: -0.02em;
+  flex: 0 0 auto;
+}
+
+.price-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  flex: 0 0 auto;
+}
+
+.price-tag i {
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.price-tag.is-low {
+  background: #18181b;
+  color: #f8fafc;
+}
+
+.price-tag.is-deal {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.price-tag.is-multi {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* Modern Detail Price Pills */
+.detail-dc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  background: #fff1f2;
+  color: #be123c;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.detail-drop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: #f4f6f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.detail-drop-badge.is-recent {
+  background: #18181b;
+  color: #f4d384;
+  border-color: #18181b;
+}
+
+.detail-drop-badge i {
+  font-style: normal;
+  font-size: 10.5px;
 }

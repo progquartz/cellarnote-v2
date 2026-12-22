@@ -740,10 +740,10 @@ function priceDropBadge(w){
   }
  }
  if(isRecent){
-  return {label:'📉 최근 최저가',shortLabel:'최근 최저가',diff,pct,isRecent:true,title:'최근 인하 감지 ('+esc(w.saleSince)+') · 정가 대비 -'+diff.toLocaleString('ko-KR')+'원'};
+  return {label:'최근 최저가',shortLabel:'최근 최저',diff,pct,isRecent:true,title:'최근 인하 감지 ('+esc(w.saleSince)+') · 정가 대비 -'+diff.toLocaleString('ko-KR')+'원'};
  }
  if(pct>=25&&diff>=5000){
-  return {label:'📉 대폭 인하',shortLabel:'대폭 인하',diff,pct,isRecent:false,title:'정가 대비 -'+pct+'% (-'+diff.toLocaleString('ko-KR')+'원)'};
+  return {label:'특가 인하',shortLabel:'특가',diff,pct,isRecent:false,title:'정가 대비 -'+pct+'% (-'+diff.toLocaleString('ko-KR')+'원)'};
  }
  return null;
 }
@@ -1111,23 +1111,24 @@ function renderCardHtml(w,absIdx,ctx){
   ?(storeReg?'매장 방문 필요 · '+storeReg:'매장 방문 필요')
   :(w.source==='dailyshot'?(w.pickupType==='delivery'?'택배배송':'전국픽업'):(stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인'));
  const ownedQty=Number(cellarMap.get(String(w.id))?.qty||0);
+ const valG=valueGradeFromScore(valScore);
  const stClass=isStoreBest?'is-store':('is-'+stCode);
- const rightMetaHtml=ownedQty>0
-  ?'<span class="card-owned-pill">🍾 '+ownedQty+'병 보유</span>'
-  :latestMy
-   ?'<span class="card-my-mini">★ '+Number(latestMy.stars||0).toFixed(1)+'</span>'
-   :matchPct!=null&&matchPct>=75
-    ?'<span class="card-match-pct'+(matchPct>=85?' is-high':'')+'">취향 '+matchPct+'%</span>'
-    :(valScore!=null?'<span class="card-val-score">가성비 <b>'+valScore+'</b></span>':'');
+ const rightMetaHtml=latestMy
+  ?'<span class="card-my-mini">★ '+Number(latestMy.stars||0).toFixed(1)+'</span>'
+  :matchPct!=null&&matchPct>=75
+   ?'<span class="card-match-pct'+(matchPct>=85?' is-high':'')+'">취향 '+matchPct+'%</span>'
+   :(valG?'<span class="card-grade-pill '+valG.cls+'" title="'+esc(valG.label)+'">가성비 <em>'+valScore+'</em></span>':'');
+ const ownedBookmarkHtml=ownedQty>0
+  ?'<span class="card-owned-bookmark" title="내가 가진 술 · '+ownedQty+'병 보유">'+ownedQty+'병 보유</span>'
+  :'';
  const botMetaHtml='<span class="card-meta-row"><span class="stock-dot '+stClass+'"><i></i>'+esc(stShort)+'</span>'+rightMetaHtml+'</span>';
  const dropInfo=priceDropBadge(w);
- const dcText=dropInfo?.isRecent?('-'+w.discountPct+'% 최저'):('-'+w.discountPct+'%');
- const dcTitle=dropInfo?(' title="'+dropInfo.title+'"'):'';
- const multiTag=w.offerCount>=2?'<span class="card-offer-cnt">'+w.offerCount+'곳</span>':'';
- const lowPrefix=w.offerCount>=2?'<span class="card-low-tag">최저</span> ':'';
+ const priceTagHtml=dropInfo
+  ?'<span class="price-tag'+(dropInfo.isRecent?' is-low':' is-deal')+'" title="'+dropInfo.title+'">'+(dropInfo.isRecent?'<i aria-hidden="true">↘</i>최저':'특가')+'</span>'
+  :(w.offerCount>=2?'<span class="price-tag is-multi" title="'+w.offerCount+'개 판매처 중 최저가">'+w.offerCount+'곳</span>':'');
  const priceHtml=w.discountPct>=1
-  ?'<span class="price-sale"><span class="dc-badge'+(dropInfo?.isRecent?' is-recent':'')+'"'+dcTitle+'>'+dcText+'</span><strong>'+lowPrefix+money(w.price)+'</strong><del>'+money(w.basePrice)+'</del>'+multiTag+'</span>'
-  :'<span class="price-single"><strong>'+lowPrefix+money(w.price)+'</strong>'+multiTag+'</span>';
+  ?'<span class="price-sale"><span class="dc-pct">'+w.discountPct+'%</span><strong>'+money(w.price)+'</strong><del>'+money(w.basePrice)+'</del>'+priceTagHtml+'</span>'
+  :'<span class="price-single"><strong>'+money(w.price)+'</strong>'+priceTagHtml+'</span>';
  const mInfo=hasFlavorFilter?lastMatchMap.get(String(w.id)):null;
  const matchHtml=mInfo&&(mInfo.matchedAromas.length||mInfo.matchedAxes.length)
   ?'<span class="card-match-tags">'
@@ -1155,6 +1156,7 @@ function renderCardHtml(w,absIdx,ctx){
  return '<div class="card'+(radarSvgHtml?' has-radar':'')+'" data-i="'+absIdx+'" data-tone="'+kindToneKey(w)+'" tabindex="0" role="button">'
   +'<span class="photo">'
    +img(w)
+   +ownedBookmarkHtml
    +'<button type="button" class="card-act-btn card-wish-btn'+(wished?' active':'')+'" data-wish-toggle="'+esc(w.id)+'" aria-pressed="'+wished+'" aria-label="찜하기">'+(wished?'♥':'♡')+'</button>'
    +ratingStampHtml
    +radarOverlayHtml
@@ -1352,7 +1354,7 @@ function render(){
    const saleWish=catAll.filter(w=>w.discountPct>=1);
    const dropWish=catAll.filter(w=>Boolean(priceDropBadge(w)));
    const bannerHtml=saleWish.length
-    ?'<div class="wish-sale-banner"><span>✨ 담아둔 술 중 <strong>'+saleWish.length+'종</strong>이 할인 중'+(dropWish.length?' (그중 <strong class="is-drop">📉 '+dropWish.length+'종 최근 최저가·대폭 인하</strong>)':'')+'이에요!</span><button type="button" id="wishSaleToggle" class="'+(saleOnly?'active':'')+'">'+(saleOnly?'모두 보기':'할인 중인 술만 보기')+'</button></div>'
+    ?'<div class="wish-sale-banner"><span>✨ 담아둔 술 중 <strong>'+saleWish.length+'종</strong>이 할인 중'+(dropWish.length?' (그중 <strong class="is-drop">↘ '+dropWish.length+'종 최근 최저·특가</strong>)':'')+'이에요!</span><button type="button" id="wishSaleToggle" class="'+(saleOnly?'active':'')+'">'+(saleOnly?'모두 보기':'할인 중인 술만 보기')+'</button></div>'
     :'';
    const wishDashHtml=userTasteProfile?.hasTasteSignals&&userTasteProfile.totalNotes===0?renderTasteDashboard(userTasteProfile):'';
    if(bannerHtml||wishDashHtml){
@@ -2260,17 +2262,18 @@ function detail(w,{fromHistory=false}={}){
     +'</ul>'
   +'</div>'
   :'';
- const lowLabel=offerRows.length>=2?'<span class="detail-low-tag">최저가</span> ':'';
  const equivPriceHtml=effPrice&&effPrice!==Number(w.price)?' <span class="detail-equiv-price">('+stdVol+'ml 환산 '+money(effPrice)+')</span>':'';
  const dropInfo=priceDropBadge(w);
- const detailDropHtml=dropInfo?' <span class="detail-drop-badge'+(dropInfo.isRecent?' is-recent':'')+'" title="'+dropInfo.title+'">'+dropInfo.label+'</span>':'';
+ const detailDropHtml=dropInfo
+  ?' <span class="detail-drop-badge'+(dropInfo.isRecent?' is-recent':'')+'" title="'+dropInfo.title+'">'+(dropInfo.isRecent?'<i aria-hidden="true">↘</i> ':'')+dropInfo.label+'</span>'
+  :(offerRows.length>=2?' <span class="detail-low-tag">최저가 비교</span>':'');
  const detailPriceHtml=(w.discountPct>=1
-  ?lowLabel+'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="dc-badge">-'+w.discountPct+'%'+(w.saleUntil?' (~'+esc(w.saleUntil)+')':'')+'</span>'+detailDropHtml
-  :lowLabel+'<strong>'+money(w.price)+'</strong>')+equivPriceHtml;
+  ?'<del class="detail-del">'+money(w.basePrice)+'</del> <strong>'+money(w.price)+'</strong> <span class="detail-dc-pill">'+w.discountPct+'% OFF'+(w.saleUntil?' · ~'+esc(w.saleUntil):'')+'</span>'+detailDropHtml
+  :'<strong>'+money(w.price)+'</strong>'+detailDropHtml)+equivPriceHtml;
  const wideFactKeys=new Set(['품종','증류소 · 양조장']);
  const renderFactTiles=entries=>entries.map(([k,v])=>'<div class="fact-tile'+(wideFactKeys.has(k)?' is-wide':'')+'"><span class="fact-k">'+esc(k)+'</span><strong class="fact-v">'+esc(show(v))+'</strong></div>').join('');
- const renderGradeTile=(title,g)=>g?'<div class="fact-tile fact-tile--grade '+g.cls+'"><span class="fact-k">'+esc(title)+'</span><span class="fact-grade-row"><em class="grade-badge '+g.cls+'">'+esc(g.grade)+'</em><strong class="fact-v">'+esc(g.label)+'</strong></span></div>':'';
- const gradeTilesHtml=renderGradeTile('가성비',valG)+renderGradeTile('취향 추천',tasteG);
+ const renderGradeTile=(title,g,badgeText)=>g?'<div class="fact-tile fact-tile--grade '+g.cls+'"><span class="fact-k">'+esc(title)+'</span><span class="fact-grade-row"><em class="grade-badge '+g.cls+'">'+esc(badgeText??g.grade)+'</em><strong class="fact-v">'+esc(g.label)+'</strong></span></div>':'';
+ const gradeTilesHtml=renderGradeTile('가성비',valG,baseVal!=null?String(baseVal):null)+renderGradeTile('취향 추천',tasteG);
  const factsHtml=(basicFacts.length||gradeTilesHtml)
   ?'<section class="facts-2layer">'
     +'<div class="facts-basic-box">'

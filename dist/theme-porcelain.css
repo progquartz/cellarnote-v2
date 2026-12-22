@@ -5707,3 +5707,660 @@ button.pair-chip.is-clickable:hover i {
     height: 70px;
   }
 }
+
+/* ==========================================================================
+   UI Cleanup & Diet (refactor/ui-cleanup)
+   - Unified 3-tone palette: Charcoal (#1a1d23), Warm Gold (#b4741e), Rose (#be123c)
+   - Compact 2-row top toolbar (~half previous height)
+   - Slim gallery cards (~335px) with single-line aroma chips
+   - Flat, airy detail modal sections
+   ========================================================================== */
+
+/* 1. Compact Header + Actions */
+header {
+  min-height: 54px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+header .sommelier-trigger-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #e7d5b6;
+  background: linear-gradient(135deg, #fffcf5 0%, #fef4e0 100%);
+  color: #7c4a12;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+header .sommelier-trigger-btn:hover {
+  background: linear-gradient(135deg, #fef4e0 0%, #fde8bf 100%);
+  box-shadow: 0 2px 8px rgba(124, 74, 18, 0.12);
+}
+
+header #syncOpen {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+/* 2. Unified Compact 2-Row Top Toolbar */
+.filters.sp-filters-2row {
+  padding: 10px 12px;
+  gap: 9px;
+  margin-top: 0;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  border: 1px solid #e7eaf0;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.03);
+}
+
+.filters.sp-filters-2row .sp-filter-row-primary {
+  gap: 10px;
+}
+
+.filters.sp-filters-2row .sp-filter-row-secondary {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f3f7;
+  flex-wrap: nowrap;
+}
+
+.filters.sp-filters-2row #sourceTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f4f6f9;
+  border: 1px solid #eceff4;
+  flex: 0 0 auto;
+}
+
+.filters.sp-filters-2row #sourceTabs button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--sp-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.filters.sp-filters-2row #sourceTabs button:hover {
+  color: var(--sp-ink);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.filters.sp-filters-2row #sourceTabs button.active {
+  background: #ffffff;
+  color: #1a1d23;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.08);
+}
+
+.sp-filter-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  margin-left: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sp-filter-controls #sort {
+  width: auto !important;
+  min-width: 112px !important;
+  max-width: 132px !important;
+  padding-right: 22px !important;
+}
+
+.sp-filter-controls select,
+.sp-filter-controls button {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 9px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  border: 1px solid #e2e6ed !important;
+  background-color: #ffffff;
+  color: var(--sp-ink);
+  white-space: nowrap;
+}
+
+.sp-filter-controls select {
+  padding: 0 26px 0 10px !important;
+  line-height: 30px !important;
+}
+
+.sp-filter-controls select:hover,
+.sp-filter-controls button:hover {
+  border-color: #cbd5e1 !important;
+  background-color: #f8f9fb;
+}
+
+.sp-filter-controls .sale-toggle.active,
+.sp-filter-controls .flavor-toggle.active {
+  background: #1a1d23 !important;
+  border-color: #1a1d23 !important;
+  color: #ffffff !important;
+}
+
+.sp-filter-controls #saleOnly.active {
+  background: #be123c !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+}
+
+/* Slim Count Strip */
+.list-bar {
+  min-height: 0 !important;
+  padding: 4px 2px 10px !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.list-bar #count {
+  font-size: 12.5px;
+  color: var(--sp-ink-3);
+  font-weight: 550;
+}
+
+/* 3. Slim Gallery Cards (~335px) */
+#grid {
+  gap: 16px;
+}
+
+.card {
+  border-radius: 14px;
+  border: 1px solid #eaecef;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.03);
+}
+
+.card:hover {
+  border-color: #d5dae3;
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.07);
+}
+
+.card .photo {
+  height: 156px !important;
+  min-height: 156px !important;
+  padding: 12px 10px !important;
+}
+
+.card .photo img {
+  max-height: 132px !important;
+}
+
+.card .body {
+  padding: 10px 12px 11px !important;
+  gap: 4px !important;
+}
+
+.card .body > small {
+  font-size: 11px;
+  color: var(--sp-ink-3);
+  line-height: 1.25;
+}
+
+.card-title-row {
+  min-height: 36px;
+}
+
+.card-title-row b {
+  font-size: 13.5px;
+  line-height: 1.32;
+}
+
+.card .price-sale,
+.card .price-single {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  gap: 5px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.card .price-sale strong,
+.card .price-single strong {
+  font-size: 14.5px;
+  font-weight: 750;
+  color: #1a1d23;
+  flex: 0 0 auto;
+}
+
+.card .price-sale del {
+  font-size: 11px;
+  color: var(--sp-ink-3);
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card .price-sale .dc-badge {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #fff1f2;
+  color: #be123c;
+  font-weight: 750;
+  flex: 0 0 auto;
+}
+
+.card .price-sale .dc-badge.is-recent {
+  background: #ffe4e6;
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+}
+
+.card-drop-mini {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.card-drop-mini.is-recent {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.card-aroma-row {
+  display: flex;
+  flex-wrap: nowrap !important;
+  overflow: hidden;
+  gap: 4px;
+  margin-top: 3px;
+  min-height: 22px;
+}
+
+.card-aroma-chip {
+  flex: 0 0 auto;
+  font-size: 11px !important;
+  padding: 2px 7px !important;
+  background: #f6f7f9 !important;
+  border-color: #eceff4 !important;
+}
+
+.card-meta-row {
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 1px solid #f1f3f7;
+  font-size: 11.5px;
+}
+
+.card-my-mini {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #b4741e;
+}
+
+.card-match-pct {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* 4. Airy, Flatter Detail Modal Sections */
+#detail .ts-journal-top,
+#detail .bb-profile,
+#detail .fl-detail-box,
+#detail .pair-detail-box,
+#detail .sim-rec-box,
+#detail .facts-basic-box {
+  border: none !important;
+  border-top: 1px solid #eceff4 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 16px 2px 4px !important;
+  margin-top: 14px !important;
+}
+
+#detail .ts-journal-top {
+  background: #fafbfc !important;
+  border: 1px solid #eceff4 !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+}
+
+#detail .detail-quick-actions {
+  gap: 7px;
+}
+
+#detail .dq-btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+/* 5. Mobile Responsive Polish */
+@media (max-width: 720px) {
+  header .sommelier-trigger-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  header #syncOpen {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  .filters.sp-filters-2row {
+    padding: 8px 9px;
+    gap: 7px;
+  }
+
+  .filters.sp-filters-2row .sp-filter-row-secondary {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding-top: 6px;
+  }
+
+  .filters.sp-filters-2row #sourceTabs {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters.sp-filters-2row #sourceTabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sp-filter-controls {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .filters.sp-filters-2row:not(.is-mob-filters-open) .sp-filter-controls #saleOnly,
+  .filters.sp-filters-2row:not(.is-mob-filters-open) .sp-filter-controls #excludeStore,
+  .filters.sp-filters-2row:not(.is-mob-filters-open) .sp-filter-controls #flavorFilterBtn {
+    display: none;
+  }
+
+  .card .photo {
+    height: 134px !important;
+    min-height: 134px !important;
+  }
+
+  .card .photo img {
+    max-height: 112px !important;
+  }
+}
+
+/* ==========================================================================
+   Global Button / Chip / Icon Alignment Audit Fix
+   Neutralize legacy style.css `button { padding: 9px 13px }` leak on compact
+   icon, close (×), stepper, and chip buttons across the entire app.
+   ========================================================================== */
+.so-recent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 5px 0 11px;
+  line-height: 1;
+}
+
+.so-rc-text {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 4px 0 0;
+  line-height: 1;
+}
+
+.so-rc-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.so-recent-clear {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  line-height: 1.2;
+}
+
+.so-nav-btn,
+.so-clear-btn,
+.sp-search-clear,
+.rec-bubble-x,
+.card-wish-btn,
+.ts-dialog-head .close,
+.ts-star-step,
+.ts-star-clear,
+.ts-photo-clear,
+.ts-taste-box,
+.fl-lvl-box,
+.ts-std-photo-btn {
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.sp-search-clear[hidden],
+.so-clear-btn[hidden] {
+  display: none !important;
+}
+
+.ts-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  line-height: 1;
+}
+
+.sp-filter-chip,
+.afb-pill,
+.rec-bubble {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
+}
+
+/* Global Custom Select Alignment (fixes macOS/iOS top-aligned native <select>) */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--sp-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20' fill='none' stroke='%23525b6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 13px 13px;
+  padding: 0 26px 0 10px;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+/* ==========================================================================
+   Tablet Portrait Card Balance & Detail Modal Polish
+   ========================================================================== */
+/* Suppress distracting auto-focus ring on dialog close button when opening */
+dialog .close:focus:not(:focus-visible),
+.ts-dialog-head .close:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Compact Detail Hero & Purchase Box */
+#detail .detail-hero {
+  align-items: start;
+}
+
+#detail .price-compare-box {
+  align-self: start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8f9fb;
+  border: 1px solid #eceff4;
+}
+
+#detail .pc-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+  padding-left: 2px;
+}
+
+.pc-store-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  line-height: 1.3;
+}
+
+.pc-store-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.pc-store-chip.is-warn {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.pc-store-chip.is-warn::before {
+  background: #f59e0b;
+}
+
+/* Slim Empty Journal Action Strip */
+#detail .ts-journal-top.is-empty {
+  padding: 11px 14px !important;
+  margin-top: 12px !important;
+}
+
+#detail .ts-journal-top.is-empty .ts-journal-head {
+  align-items: center;
+  gap: 12px;
+}
+
+#detail .ts-jh-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#detail .ts-jh-copy h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+#detail .ts-journal-top.is-empty .ts-empty-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sp-ink-3);
+}
+
+/* Unified Taste + Aroma Profile Section */
+#detail .bb-aroma-sub {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px dashed #e6e9ef;
+}
+
+#detail .bb-aroma-k {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sp-ink-2);
+  padding-top: 4px;
+}
+
+#detail .bb-aroma-sub .fl-detail-tags {
+  margin-top: 0;
+}
+
+#detail .bb-note {
+  margin-top: 12px;
+}
+
+/* Tablet Portrait (721px ~ 1080px): balanced 3-col cards with fuller bottle photo */
+@media (min-width: 721px) and (max-width: 1080px) {
+  #grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px;
+  }
+
+  .card .photo {
+    height: 176px !important;
+    min-height: 176px !important;
+    padding: 14px 12px !important;
+  }
+
+  .card .photo img {
+    max-height: 148px !important;
+  }
+
+  .card .body {
+    padding: 12px 13px 13px !important;
+    gap: 6px !important;
+  }
+
+  .card-title-row b {
+    font-size: 14px;
+  }
+
+  .card .price-sale strong,
+  .card .price-single strong {
+    font-size: 15.5px;
+  }
+}

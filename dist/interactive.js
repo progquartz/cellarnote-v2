@@ -528,11 +528,12 @@
 
     paintSliderAt(0, 0);
 
-    // Restructure .filters into clean 2-row responsive toolbar:
+    // Restructure .filters into clean 2-row compact toolbar:
     // Row 1: [Search Bar] + [Target Price Slider]
-    // Row 2: [Type] [Stock] [Sort] [Sale Only] [Flavor Detail Search]
+    // Row 2: [Channel Tabs] (left) + [Sort] [Sale] [Exclude Store] [Flavor] (right)
     if (filtersEl) {
       const searchWrap = document.getElementById('searchWrap');
+      const sourceTabsEl = document.getElementById('sourceTabs');
       const rowPrimary = document.createElement('div');
       rowPrimary.className = 'sp-filter-row-primary';
       if (searchWrap) rowPrimary.appendChild(searchWrap);
@@ -540,21 +541,26 @@
 
       const rowSecondary = document.createElement('div');
       rowSecondary.className = 'sp-filter-row-secondary';
+      if (sourceTabsEl) rowSecondary.appendChild(sourceTabsEl);
+
+      const controlsGroup = document.createElement('div');
+      controlsGroup.className = 'sp-filter-controls';
       const mobFilterToggle = document.createElement('button');
       mobFilterToggle.type = 'button';
       mobFilterToggle.id = 'mobFilterToggle';
       mobFilterToggle.className = 'sp-mob-filter-toggle';
       mobFilterToggle.setAttribute('aria-expanded', 'false');
-      mobFilterToggle.innerHTML = '세부 필터 <span class="sp-mf-cnt" hidden></span><span class="sp-mf-arrow" aria-hidden="true">▾</span>';
+      mobFilterToggle.innerHTML = '필터 <span class="sp-mf-cnt" hidden></span><span class="sp-mf-arrow" aria-hidden="true">▾</span>';
       mobFilterToggle.addEventListener('click', () => {
         const open = filtersEl.classList.toggle('is-mob-filters-open');
         mobFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         const arrow = mobFilterToggle.querySelector('.sp-mf-arrow');
         if (arrow) arrow.textContent = open ? '▴' : '▾';
       });
-      [typeSelect, stockSelect, budgetSelect, sortSelect, mobFilterToggle, saleBtn, document.getElementById('excludeStore'), document.getElementById('flavorFilterBtn')].forEach(el => {
-        if (el) rowSecondary.appendChild(el);
+      [budgetSelect, sortSelect, mobFilterToggle, saleBtn, document.getElementById('excludeStore'), document.getElementById('flavorFilterBtn')].forEach(el => {
+        if (el) controlsGroup.appendChild(el);
       });
+      rowSecondary.appendChild(controlsGroup);
 
       filtersEl.classList.add('sp-filters-2row');
       filtersEl.appendChild(rowPrimary);
@@ -680,37 +686,8 @@
     renderActiveFilters();
     updateMobFilterBadge();
 
-    // 5. Gallery <-> Compact Index List Density Switcher
-    let viewToggle = null;
-    const applyViewMode = mode => {
-      const isList = mode === 'list';
-      grid?.classList.toggle('sp-list-view', isList);
-      try { window.localStorage.setItem(VIEW_MODE_KEY, isList ? 'list' : 'gallery'); } catch {}
-      viewToggle?.querySelectorAll('.sp-view-btn').forEach(btn => {
-        const active = btn.dataset.view === (isList ? 'list' : 'gallery');
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-    };
-
-    if (listControls) {
-      viewToggle = document.createElement('div');
-      viewToggle.className = 'sp-view-toggle';
-      viewToggle.setAttribute('role', 'group');
-      viewToggle.setAttribute('aria-label', '보기 방식');
-      viewToggle.innerHTML = `
-        <button type="button" class="sp-view-btn is-active" data-view="gallery" aria-pressed="true" title="갤러리 카드 보기">⊞ 갤러리</button>
-        <button type="button" class="sp-view-btn" data-view="list" aria-pressed="false" title="컴팩트 리스트 보기">≡ 리스트</button>
-      `;
-      viewToggle.querySelectorAll('.sp-view-btn').forEach(btn => {
-        btn.addEventListener('click', () => applyViewMode(btn.dataset.view));
-      });
-      listControls.prepend(viewToggle);
-
-      let savedView = 'gallery';
-      try { savedView = window.localStorage.getItem(VIEW_MODE_KEY) || 'gallery'; } catch {}
-      applyViewMode(savedView);
-    }
+    // 5. Gallery View (List view toggle removed for cleaner UI)
+    grid?.classList.remove('sp-list-view');
 
     // 6. Card Enhancements: Multi-Aroma Pastel Glow, Memory Peek, Stagger, Highlight
     let gridFrame = 0;

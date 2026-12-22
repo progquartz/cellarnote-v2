@@ -14,16 +14,18 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261218e">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261222d">
 </head>
 <body>
   <header>
     <div class="brand">
       <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-expanded="false" aria-controls="sidebar" aria-label="내 셀러 메뉴 열기"><span id="mobileMenuLabel">🍷 내 셀러</span> ▾</button>
       <h1><a href="./" aria-label="Cellar Notes 홈으로">Cellar Notes<span> / 나만의 취향 셀러</span></a></h1>
-      <p id="summary"></p>
     </div>
-    <button id="syncOpen">기록 동기화 ↗</button>
+    <div class="header-actions">
+      <button type="button" id="sommelierBtn" class="sommelier-trigger-btn" aria-haspopup="dialog">✨ 오늘 뭐 마시지?</button>
+      <button id="syncOpen">기록 동기화 ↗</button>
+    </div>
   </header>
   <div class="app-shell">
     <aside id="sidebar" class="sidebar" aria-label="카테고리 선택"></aside>
@@ -32,21 +34,13 @@
         <button data-tab="all">모두 보기</button>
         <button data-tab="official">보틀벙커</button>
         <button data-tab="jamsil">잠실점</button>
-        <button data-tab="dailyshot">데일리샷 · 전국</button>
-        <button data-tab="dailyshot-store">데일리샷 · 매장 방문 필요</button>
+        <button data-tab="dailyshot">데일리샷</button>
       </nav>
       <section class="filters">
         <div class="search-wrap" id="searchWrap">
           <input id="search" type="search" placeholder="술 이름, 향·맛(꿀향, 달달한), 음식으로 검색" aria-label="검색" autocomplete="off">
           <div id="searchPopover" class="search-popover" role="region" aria-label="유형별 BEST 빠른 검색" hidden></div>
         </div>
-        <select id="type" aria-label="종류"></select>
-        <select id="stock" aria-label="재고 상태">
-          <option value="in">바로 구매 가능</option>
-          <option value="">모든 재고</option>
-          <option value="out">품절된 술</option>
-          <option value="unknown">재고 확인 필요</option>
-        </select>
         <select id="budget" aria-label="예산">
           <option value="">전체 가격</option>
           <option value="0-20000">2만 원 이하</option>
@@ -64,26 +58,15 @@
           <option value="rating">평점 높은 순</option>
           <option value="price">가격 낮은 순</option>
         </select>
-        <button type="button" id="saleOnly" class="sale-toggle" aria-pressed="false">지금 할인 중</button>
+        <button type="button" id="saleOnly" class="sale-toggle" aria-pressed="false">할인 중</button>
         <button type="button" id="excludeStore" class="sale-toggle exclude-store-toggle active" aria-pressed="true" title="특정 매장 직접 방문이 필요한 상품을 목록에서 숨깁니다">매장 방문 제외</button>
-        <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향 · 맛으로 고르기</button>
+        <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향 · 맛</button>
       </section>
       <div id="recBubbleBar" class="rec-bubble-bar" hidden></div>
       <div id="activeFlavorBar" class="active-flavor-bar" hidden></div>
       <div id="cellarDashboard" hidden></div>
       <div class="list-bar">
         <p id="count"></p>
-        <div class="list-controls">
-          <button type="button" id="sommelierBtn" class="sommelier-trigger-btn" aria-haspopup="dialog">✨ 오늘 뭐 마시지?</button>
-          <select id="pageSize" aria-label="페이지당 표시 개수">
-            <option value="12">12개씩</option>
-            <option value="24">24개씩</option>
-            <option value="48">48개씩</option>
-            <option value="96">96개씩</option>
-            <option value="200">200개씩</option>
-          </select>
-          <div id="pagerTop" class="pager"></div>
-        </div>
       </div>
       <section id="grid"></section>
       <div id="pager" class="pager"></div>
@@ -124,16 +107,6 @@
       <button type="button" class="close" aria-label="닫기">×</button>
     </div>
     <div id="flavorHost"></div>
-  </dialog>
-
-  <div id="compareTray" class="cmp-tray" hidden aria-live="polite"></div>
-
-  <dialog id="compareDialog" class="ts-dialog cmp-dialog">
-    <div class="ts-dialog-head">
-      <strong id="compareDialogTitle">술 나란히 비교</strong>
-      <button type="button" class="close" aria-label="닫기">×</button>
-    </div>
-    <div id="compareHost"></div>
   </dialog>
 
   <dialog id="shareDialog" class="ts-dialog sc-dialog">
@@ -211,7 +184,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261218d"></script>
-  <script defer src="interactive.js?v=20261218a"></script>
+  <script type="module" src="app.js?v=20261222c"></script>
+  <script defer src="interactive.js?v=20261222a"></script>
 </body>
 </html>

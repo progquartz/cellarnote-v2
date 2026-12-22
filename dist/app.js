@@ -38,6 +38,7 @@ import {
 } from './insights.js?v=20261222e';
 import {getAromaColor,openShareCardDialog} from './share-card.js?v=20261215a';
 import {computeBoostScore,createSearchOverlay,findDrinkBoostByCategory,findFoodBoostByKey,matchesDrinkBoost,resolveDrinkPairings} from './search-overlay.js?v=20261218c';
+import {openPickupMapModal,resolvePickupPins} from './pickup-map.js?v=20261222d';
 installGlobalErrorGuards();
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=[], money=n=>n>0?Number(n).toLocaleString('ko-KR')+'원':'가격 미확인';
@@ -1429,6 +1430,7 @@ function render(){
    scheduleRender(true);
    await Promise.all([
     loadScriptAsync('stock.js?v=20261218d'),
+    loadScriptAsync('stores.js?v=20261222a'),
     loadScriptAsync('prices.js?v=20261207c'),
     loadScriptAsync('liquor_ratings.js?v=20261207c'),
     loadScriptAsync('liquor_taste.js?v=20261207c'),
@@ -1790,13 +1792,16 @@ async function loadStoreStock(host){
  const count=states.filter(flag=>flag==='N').length;
  const conflict=status==='out'||(Number.isFinite(qty)&&qty<count);
  host.replaceChildren();
- bunkerStores.forEach(([,name],i)=>{
+ const inCodes=[];
+ bunkerStores.forEach(([strCd,name],i)=>{
   if(states[i]!=='N')return;
+  inCodes.push(strCd);
   const chip=document.createElement('span');
   chip.className='pc-store-chip'+(conflict?' is-warn':' is-in');
   chip.textContent=name+(conflict?' · 확인 필요':'');
   host.append(chip);
  });
+ host.dataset.inStockCodes=inCodes.join(',');
  if(!count)host.textContent=states.every(flag=>flag==='Y')?'전 지점 품절':'지점 재고 미확인';
  else if(!conflict)host.classList.add('is-in');
 }
@@ -2238,11 +2243,13 @@ function detail(w,{fromHistory=false}={}){
  }
  const maxOfferPrice=offerRows.reduce((m,o)=>Math.max(m,Number(o[1])||0),0);
  const saveDiff=offerRows.length>=2&&maxOfferPrice>w.price?maxOfferPrice-w.price:0;
+ const mapPinsPreview=resolvePickupPins(w,offerRows,null);
+ const mapBtnHtml=mapPinsPreview.length?'<button type="button" class="pc-map-btn" id="detailMapBtn" title="픽업 가능한 매장 위치 보기">🗺️ 지도</button>':'';
  const priceCompareHtml=offerRows.length
   ?'<div class="price-compare-box">'
     +'<div class="pc-head">'
       +'<span class="pc-kicker">'+(offerRows.length>=2?'어디서 살까요':'구매처 안내')+'</span>'
-      +(saveDiff>0?'<span class="pc-diff">-'+saveDiff.toLocaleString('ko-KR')+'원</span>':'')
+      +'<span class="pc-head-right">'+(saveDiff>0?'<span class="pc-diff">-'+saveDiff.toLocaleString('ko-KR')+'원</span>':'')+mapBtnHtml+'</span>'
     +'</div>'
     +'<ul class="pc-list">'
       +topOffers.map((o,idx)=>{
@@ -2370,6 +2377,18 @@ function detail(w,{fromHistory=false}={}){
   }
  };
  $('#detailWishBtn').onclick=()=>handleWishToggle(w.id);
+ $('#detailMapBtn')?.addEventListener('click',()=>{
+  const storeHosts=[...$('#inside').querySelectorAll('.pc-stores')];
+  let liveCodes=null;
+  for(const sh of storeHosts){
+   if(sh.dataset.inStockCodes!==undefined){
+    liveCodes=sh.dataset.inStockCodes?sh.dataset.inStockCodes.split(',').filter(Boolean):[];
+    break;
+   }
+  }
+  const pins=resolvePickupPins(w,offerRows,liveCodes);
+  openPickupMapModal($('#mapDialog'),$('#mapHost'),{wine:w,pins,money,onToast:showToast});
+ });
  $('#detailCellarAdd')?.addEventListener('click',()=>handleCellarChange(w.id,1));
  $('#detailCellarDec')?.addEventListener('click',()=>handleCellarChange(w.id,ownedQty-1));
  $('#detailCellarInc')?.addEventListener('click',()=>handleCellarChange(w.id,ownedQty+1));
@@ -2784,7 +2803,7 @@ $('#sommelierHost')?.addEventListener('click',e=>{
  }
 });
 // ─── Browser Back Button (History API) Guard for Modals & State ───
-const MODAL_DIALOG_IDS=['searchOverlay','detail','tastingDialog','flavorDialog','sync','shareDialog','sommelierDialog'];
+const MODAL_DIALOG_IDS=['searchOverlay','detail','tastingDialog','flavorDialog','sync','shareDialog','sommelierDialog','mapDialog'];
 for(const mid of MODAL_DIALOG_IDS){
  const dlg=document.getElementById(mid);
  if(!dlg)continue;
@@ -2828,7 +2847,7 @@ window.addEventListener('popstate',e=>{
   const targetModal=st.modal||'';
   const targetWineId=st.wine||(new URLSearchParams(location.search).get('wine')||'');
   // Close any open secondary modals that don't match targetModal
-  for(const mid of ['shareDialog','tastingDialog','flavorDialog','sync','searchOverlay','sommelierDialog']){
+  for(const mid of ['shareDialog','tastingDialog','flavorDialog','sync','searchOverlay','sommelierDialog','mapDialog']){
    const dlg=document.getElementById(mid);
    if(dlg?.open&&targetModal!==mid)dlg.close();
   }

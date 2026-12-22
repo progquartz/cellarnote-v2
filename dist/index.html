@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261222j">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261222m">
 </head>
 <body>
   <header>
@@ -125,6 +125,14 @@
     <div id="sommelierHost" class="som-host"></div>
   </dialog>
 
+  <dialog id="mapDialog" class="ts-dialog pm-dialog" aria-label="픽업 매장 지도">
+    <div class="ts-dialog-head">
+      <strong id="mapDialogTitle">🗺️ 픽업 매장 지도</strong>
+      <button type="button" class="close" aria-label="닫기">×</button>
+    </div>
+    <div id="mapHost" class="pm-host"></div>
+  </dialog>
+
   <dialog id="sync">
     <button class="close" aria-label="닫기">×</button>
     <h2>기기 동기화</h2>
@@ -184,7 +192,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261222i"></script></script>
+  <script type="module" src="app.js?v=20261222n"></script></script>
   <script defer src="interactive.js?v=20261222a"></script>
 </body>
 </html>

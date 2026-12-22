@@ -1,6 +1,13 @@
-import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261207g';
+import { all, getDeletedMap, remove, save, setDeletedMap } from './storage.js?v=20261222e';
 import { fetchWithTimeout, generateUuid, safeGet, safeRemove, safeSet } from './resilience.js?v=20261207c';
-import { getWishlistState, mergeWishlistStates, setWishlistState } from './insights.js?v=20261210a';
+import {
+  getCellarState,
+  getWishlistState,
+  mergeCellarStates,
+  mergeWishlistStates,
+  setCellarState,
+  setWishlistState,
+} from './insights.js?v=20261222e';
 
 // Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID (브라우저용 공개 식별자)
 export const DEFAULT_GOOGLE_CLIENT_ID = '604559919009-sshm9p7kcj4pnr5nntc7vm09vs39bjb8.apps.googleusercontent.com';
@@ -18,6 +25,7 @@ const ENTRIES_FOLDER_NAME = 'entries';
 const SUMMARY_FILE_NAME = '나의_와인_시음기록.md';
 const DELETED_FILE_NAME = 'deleted.json';
 const WISHLIST_FILE_NAME = 'wishlist.json';
+const CELLAR_FILE_NAME = 'cellar.json';
 const UUID_JSON_RE = /^[a-f0-9-]{36}\.json$/;
 
 let gisPromise = null;
@@ -563,8 +571,43 @@ async function runSyncGoogleDrive(clientIdInput, progress = () => {}, { silent =
     // Keep core note sync resilient if wishlist sync fails
   }
 
+  // 2.6 Sync Owned Cellar (CellarNote/cellar.json)
+  let cellarChanged = false;
+  try {
+    const localCellar = getCellarState();
+    const cellarFileMeta = await findFile(token, CELLAR_FILE_NAME, rootFolderId);
+    let remoteCellar = { items: {}, deleted: {} };
+    if (cellarFileMeta) {
+      try {
+        const parsed = await (await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(cellarFileMeta.id)}?alt=media`)).json();
+        if (parsed && typeof parsed === 'object') remoteCellar = parsed;
+      } catch {
+        remoteCellar = { items: {}, deleted: {} };
+      }
+    }
+    const mergedCellar = mergeCellarStates(localCellar, remoteCellar);
+    const localCJson = JSON.stringify(localCellar);
+    const remoteCJson = JSON.stringify(remoteCellar);
+    const mergedCJson = JSON.stringify(mergedCellar);
+    if (mergedCJson !== localCJson) {
+      setCellarState(mergedCellar);
+      cellarChanged = true;
+    }
+    if (mergedCJson !== remoteCJson && (Object.keys(mergedCellar.items).length || Object.keys(mergedCellar.deleted).length || cellarFileMeta)) {
+      await upsertMultipartFile(token, {
+        fileId: cellarFileMeta?.id || null,
+        name: CELLAR_FILE_NAME,
+        parentId: rootFolderId,
+        mimeType: 'application/json',
+        content: JSON.stringify(mergedCellar, null, 2),
+      });
+    }
+  } catch {
+    // Keep core note sync resilient if cellar sync fails
+  }
+
   const conflicts = conflictItems.length;
-  const changed = pulled + pushed + updated + deletedCount + conflicts > 0 || wishlistChanged;
+  const changed = pulled + pushed + updated + deletedCount + conflicts > 0 || wishlistChanged || cellarChanged;
   const merged = [...localMap.values()];
 
   // 3. Update Gemini-readable Markdown summary only when data changed or file is missing

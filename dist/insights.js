@@ -4,6 +4,7 @@ import { safeGet, safeSet } from './resilience.js?v=20261207c';
 
 const WISHLIST_KEY = 'cellarnote-wishlist-v1';
 const WISHLIST_TTL_MS = 365 * 24 * 3600 * 1000;
+const CELLAR_KEY = 'cellarnote-cellar-v1';
 
 const esc = x =>
   String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,6 +74,109 @@ export function mergeWishlistStates(localSt, remoteSt) {
   }
   for (const [k, delIso] of Object.entries({ ...deleted })) {
     const addMs = toMs(items[k]);
+    const delMs = toMs(delIso);
+    if (addMs && delMs >= addMs) {
+      delete items[k];
+    } else if (addMs > delMs) {
+      delete deleted[k];
+    }
+  }
+  return { items, deleted };
+}
+
+// ─── 1.5 Owned Cellar ("내가 가진 술") Persistence (with qty & Drive sync) ───
+
+export function getCellarState() {
+  try {
+    const raw = safeGet(CELLAR_KEY, '');
+    if (!raw) return { items: {}, deleted: {} };
+    const parsed = JSON.parse(raw);
+    const items = {};
+    if (parsed?.items && typeof parsed.items === 'object') {
+      for (const [k, v] of Object.entries(parsed.items)) {
+        const qty = Math.max(0, Math.min(99, Math.round(Number(v?.qty ?? v) || 0)));
+        if (qty > 0) {
+          items[String(k)] = {
+            qty,
+            updatedAt: typeof v?.updatedAt === 'string' && v.updatedAt ? v.updatedAt : new Date().toISOString(),
+          };
+        }
+      }
+    }
+    const deleted = parsed?.deleted && typeof parsed.deleted === 'object' ? { ...parsed.deleted } : {};
+    const cutoff = Date.now() - WISHLIST_TTL_MS;
+    for (const [k, iso] of Object.entries(deleted)) {
+      const t = Date.parse(String(iso || ''));
+      if (!Number.isFinite(t) || t < cutoff) delete deleted[k];
+    }
+    return { items, deleted };
+  } catch {
+    return { items: {}, deleted: {} };
+  }
+}
+
+export function setCellarState(state) {
+  const clean = {
+    items: state?.items && typeof state.items === 'object' ? state.items : {},
+    deleted: state?.deleted && typeof state.deleted === 'object' ? state.deleted : {},
+  };
+  safeSet(CELLAR_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+export function getCellarMap() {
+  const st = getCellarState();
+  const map = new Map();
+  for (const [k, v] of Object.entries(st.items)) {
+    if (v?.qty > 0) map.set(String(k), v);
+  }
+  return map;
+}
+
+export function getCellarQty(id) {
+  const key = String(id || '');
+  if (!key) return 0;
+  return Number(getCellarState().items[key]?.qty || 0);
+}
+
+export function setCellarItemQty(id, nextQty) {
+  const key = String(id || '');
+  if (!key) return 0;
+  const st = getCellarState();
+  const now = new Date().toISOString();
+  const clamped = Math.max(0, Math.min(99, Math.round(Number(nextQty) || 0)));
+  if (clamped <= 0) {
+    delete st.items[key];
+    st.deleted[key] = now;
+    setCellarState(st);
+    return 0;
+  }
+  st.items[key] = { qty: clamped, updatedAt: now };
+  delete st.deleted[key];
+  setCellarState(st);
+  return clamped;
+}
+
+export function adjustCellarItemQty(id, delta) {
+  const cur = getCellarQty(id);
+  return setCellarItemQty(id, cur + (Number(delta) || 0));
+}
+
+export function mergeCellarStates(localSt, remoteSt) {
+  const toMs = iso => {
+    const t = Date.parse(String(iso || ''));
+    return Number.isFinite(t) ? t : 0;
+  };
+  const items = { ...(remoteSt?.items || {}) };
+  for (const [k, v] of Object.entries(localSt?.items || {})) {
+    if (toMs(v?.updatedAt) >= toMs(items[k]?.updatedAt)) items[k] = v;
+  }
+  const deleted = { ...(remoteSt?.deleted || {}) };
+  for (const [k, iso] of Object.entries(localSt?.deleted || {})) {
+    if (toMs(iso) >= toMs(deleted[k])) deleted[k] = iso;
+  }
+  for (const [k, delIso] of Object.entries({ ...deleted })) {
+    const addMs = toMs(items[k]?.updatedAt);
     const delMs = toMs(delIso);
     if (addMs && delMs >= addMs) {
       delete items[k];

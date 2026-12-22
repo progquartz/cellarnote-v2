@@ -6364,3 +6364,169 @@ dialog .close:focus:not(:focus-visible),
     font-size: 15.5px;
   }
 }
+
+/* ==========================================================================
+   Owned Cellar ("🍾 내가 가진 술") Controls, Badges & Tasting Deduct Bar
+   ========================================================================== */
+.dq-cellar-btn {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.dq-cellar-btn:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #14532d;
+}
+
+.dq-cellar-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 6px 0 11px;
+  border-radius: 9px;
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  color: #14532d;
+  font-size: 12.5px;
+}
+
+.dq-cs-label {
+  font-weight: 700;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+
+.dq-cs-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0 !important;
+  border-radius: 6px;
+  border: 1px solid #a7f3d0;
+  background: #ffffff;
+  color: #14532d;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.dq-cs-btn:hover {
+  background: #14532d;
+  border-color: #14532d;
+  color: #ffffff;
+}
+
+.dq-cs-qty {
+  min-width: 28px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #14532d;
+}
+
+.card-owned-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #166534;
+  border: 1px solid #a7f3d0;
+  white-space: nowrap;
+}
+
+.cellar-summary-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 12px 15px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1px solid #bbf7d0;
+  color: #14532d;
+  font-size: 13px;
+}
+
+.cellar-summary-banner strong {
+  font-weight: 750;
+}
+
+.cellar-summary-banner small {
+  color: #166534;
+  font-weight: 500;
+}
+
+.cellar-summary-banner .csb-hint {
+  font-size: 11.5px;
+  color: #15803d;
+}
+
+.ts-cellar-deduct-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  margin: 10px 14px 2px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #14532d;
+  font-size: 12.5px;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.ts-cellar-deduct-bar.is-zero {
+  background: #f8f9fb;
+  border-color: #e2e6ed;
+  color: var(--sp-ink-2);
+}
+
+.ts-cd-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #a7f3d0;
+}
+
+.ts-cellar-deduct-bar.is-zero .ts-cd-stepper {
+  border-color: #dce2ec;
+}
+
+.ts-cd-stepper .dq-cs-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ts-cd-val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.ts-cd-suffix small {
+  color: #166534;
+  font-weight: 500;
+}
+
+.ts-cellar-deduct-bar.is-zero .ts-cd-suffix small {
+  color: var(--sp-ink-3);
+}

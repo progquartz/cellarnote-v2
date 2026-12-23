@@ -7142,3 +7142,75 @@ dialog .close:focus:not(:focus-visible),
     left: 0;
   }
 }
+
+/* Filtered-out Offers in Detail Purchase List (translucent reference) */
+#detail .pc-row.is-filtered-out {
+  opacity: 0.48;
+  border-top: 1px dashed #e6e9ef;
+  transition: opacity 0.14s ease;
+}
+
+#detail .pc-row.is-filtered-out:hover {
+  opacity: 0.88;
+}
+
+#detail .pc-rank.is-muted {
+  background: transparent;
+  color: var(--sp-ink-3);
+}
+
+.pc-excl-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  background: #eceff4;
+  color: var(--sp-ink-3);
+  vertical-align: middle;
+}
+
+/* Supabase Cloud Login & Sync Tabs */
+#sync .sync-tabs {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cloud-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid #d5d9e2;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cloud-google-btn:hover {
+  background: #f8fafc;
+  border-color: #b9c1cf;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.cloud-g-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(from -45deg, #ea4335 0 90deg, #4285f4 90deg 180deg, #34a853 180deg 270deg, #fbbc05 270deg 360deg);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}

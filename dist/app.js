@@ -9,6 +9,15 @@ import {
  syncGoogleDrive,
  wasDriveLinked,
 } from './gdrive.js?v=20261222e';
+import {
+ getLastCloudSync,
+ getSupabaseUser,
+ initSupabaseAuth,
+ isSupabaseSignedIn,
+ signInWithGoogle,
+ signOutSupabase,
+ syncSupabaseCloud,
+} from './supabase-sync.js?v=20261223a';
 import {SHEET_PROFILES,classifyGrapes,mountTastingSheet,profileKeyForItem,renderSavedNote} from './tasting-sheet.js?v=20261216l';
 import {fetchWithTimeout,friendlyError,installGlobalErrorGuards,safeGet,safeSet,showToast} from './resilience.js?v=20261207c';
 import {
@@ -2341,8 +2350,11 @@ function detail(w,{fromHistory=false}={}){
   :{'생산국':w.country,'생산지역':w.region,'생산자':w.producer,'품종':grapeDisplay,'빈티지':w.vintage,'알코올 도수':w.alc?String(w.alc).replace(/%?$/,'%'):null,...(vol&&vol!==stdVol?{'용량':vol+'ml'}:{}),'재고 상태':scope(w)+' · '+stockLabels[stock(w)[0]]});
  const offerRows=(Array.isArray(w.offers)&&w.offers.length)
   ?w.offers
-  :(w.price>0?[[w.source==='dailyshot'?(w.pickupLabel||'데일리샷 픽업'):w.source==='jamsil'?'보틀벙커 잠실':'보틀벙커',w.price,w.basePrice||w.price,stock(w)[0],w.url||'',w.source]]:[]);
- const topOffers=offerRows.slice(0,3);
+  :(w.price>0?[[w.source==='dailyshot'?(w.pickupLabel||'데일리샷 픽업'):w.source==='winenara'?'와인나라 직영 픽업':w.source==='kihya'?'키햐 전국픽업':w.source==='jamsil'?'보틀벙커 잠실':'보틀벙커',w.price,w.basePrice||w.price,stock(w)[0],w.url||'',w.source]]:[]);
+ const topOffers=offerRows.slice(0,4);
+ const excludedOffers=Array.isArray(w._rawOffers)
+  ?w._rawOffers.filter(o=>!isOfferSourceAllowed(o[5])).slice(0,3)
+  :[];
  const storeCodes=new Set();
  function storeStockHtml(o){
   if(isLiq||!['official','bottlebunker','jamsil'].includes(o[5]))return '';
@@ -2355,10 +2367,25 @@ function detail(w,{fromHistory=false}={}){
  const saveDiff=offerRows.length>=2&&maxOfferPrice>w.price?maxOfferPrice-w.price:0;
  const mapPinsPreview=resolvePickupPins(w,offerRows,null);
  const mapBtnHtml=mapPinsPreview.length?'<button type="button" class="pc-map-btn" id="detailMapBtn" title="픽업 가능한 매장 위치 보기">🗺️ 지도</button>':'';
- const priceCompareHtml=offerRows.length
+ const excludedRowsHtml=excludedOffers.length
+  ?excludedOffers.map(o=>{
+    const stCls=o[3]==='in'?'is-in':o[3]==='out'?'is-out':'';
+    const href=o[4]?esc(o[4]):'#';
+    return '<li class="pc-row is-filtered-out">'
+      +'<a href="'+href+'" target="_blank" rel="noopener" title="현재 수령 조건에서 제외된 구매처 · 클릭해 바로 확인">'
+        +'<span class="pc-rank is-muted">·</span>'
+        +'<span class="pc-channel">'+esc(o[0])+' <em class="pc-excl-tag">조건 제외</em></span>'
+        +'<span class="pc-dot '+stCls+'" aria-hidden="true"></span>'
+        +'<strong class="pc-price">'+money(o[1])+'</strong>'
+        +'<span class="pc-go" aria-hidden="true">↗</span>'
+      +'</a>'
+    +'</li>';
+   }).join('')
+  :'';
+ const priceCompareHtml=(offerRows.length||excludedOffers.length)
   ?'<div class="price-compare-box">'
     +'<div class="pc-head">'
-      +'<span class="pc-kicker">'+(offerRows.length>=2?'어디서 살까요':'구매처 안내')+'</span>'
+      +'<span class="pc-kicker">'+((offerRows.length+excludedOffers.length)>=2?'어디서 살까요':'구매처 안내')+'</span>'
       +'<span class="pc-head-right">'+(saveDiff>0?'<span class="pc-diff">-'+saveDiff.toLocaleString('ko-KR')+'원</span>':'')+mapBtnHtml+'</span>'
     +'</div>'
     +'<ul class="pc-list">'
@@ -2376,6 +2403,7 @@ function detail(w,{fromHistory=false}={}){
           +storeStockHtml(o)
         +'</li>';
       }).join('')
+      +excludedRowsHtml
     +'</ul>'
   +'</div>'
   :'';
@@ -2564,6 +2592,17 @@ function detail(w,{fromHistory=false}={}){
 }
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
 let autoSyncTimer=null,periodicSyncTimer=null,autoSyncBusy=false,pendingSaveResync=false,lastBgSyncAt=0;
+function cloudDisplayName(user){
+ if(!user)return '';
+ const full=user.user_metadata?.full_name||user.user_metadata?.name||'';
+ if(full){
+  const short=full.trim().slice(0,10);
+  return full.trim().length>10?short+'…':short;
+ }
+ const email=String(user.email||'');
+ const id=email.split('@')[0]||'';
+ return id.length>12?id.slice(0,12)+'…':(id||'로그인됨');
+}
 function updateSyncHeaderBtn(stateText=''){
  const btn=$('#syncOpen');
  if(!btn)return;
@@ -2573,7 +2612,11 @@ function updateSyncHeaderBtn(stateText=''){
   btn.classList.remove('is-expired');
   return;
  }
- if(isDriveConnected()){
+ if(isSupabaseSignedIn()){
+  btn.textContent='● '+cloudDisplayName(getSupabaseUser());
+  btn.classList.add('is-synced');
+  btn.classList.remove('is-expired');
+ }else if(isDriveConnected()){
   btn.textContent='☁️ 동기화됨';
   btn.classList.add('is-synced');
   btn.classList.remove('is-expired');
@@ -2582,7 +2625,7 @@ function updateSyncHeaderBtn(stateText=''){
   btn.classList.remove('is-synced');
   btn.classList.add('is-expired');
  }else{
-  btn.textContent='기록 동기화 ↗';
+  btn.textContent='로그인 · 동기화';
   btn.classList.remove('is-synced','is-expired');
  }
 }
@@ -2593,7 +2636,9 @@ function notifySyncConflicts(res){
  showToast(`⚠️ 동기화 충돌 감지 (${target}) · 둘 다 잃지 않도록 [충돌 사본]으로 보존했습니다.`,{type:'warn',duration:7000});
 }
 async function runBackgroundDriveSync({reason='save',notifyIfPulled=false}={}){
- if(!isDriveConnected()){updateSyncHeaderBtn();return}
+ const sbOn=isSupabaseSignedIn();
+ const gdOn=isDriveConnected();
+ if(!sbOn&&!gdOn){updateSyncHeaderBtn();return}
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
  if(reason==='periodic'&&document.visibilityState==='hidden')return;
  if(reason==='resume'&&Date.now()-lastBgSyncAt<30_000)return;
@@ -2604,29 +2649,44 @@ async function runBackgroundDriveSync({reason='save',notifyIfPulled=false}={}){
  autoSyncBusy=true;
  updateSyncHeaderBtn('☁️ 동기화 중…');
  try{
-  const res=await syncGoogleDrive(getSavedClientId(),()=>{},{silent:true});
+  let anyChanged=false,pulledSum=0,deletedSum=0;
+  if(sbOn){
+   const sbRes=await syncSupabaseCloud({silent:true});
+   if(sbRes?.changed){
+    anyChanged=true;
+    pulledSum+=sbRes.pulled||0;
+    deletedSum+=sbRes.deleted||0;
+   }
+  }
+  if(gdOn){
+   const res=await syncGoogleDrive(getSavedClientId(),()=>{},{silent:true});
+   if(res?.changed){
+    anyChanged=true;
+    pulledSum+=res.pulled||0;
+    deletedSum+=res.deleted||0;
+   }
+   if(res?.conflicts>0)notifySyncConflicts(res);
+  }
   lastBgSyncAt=Date.now();
-  if(res?.changed){
+  if(anyChanged){
    notes=await loadNotesSafe();
    profile();render();
    if($('#detail').open&&active&&!$('#tastingDialog').open)detail(active);
-   if(res.conflicts>0){
-    notifySyncConflicts(res);
-   }else if(notifyIfPulled&&(res.pulled>0||res.deleted>0)){
+   if(notifyIfPulled&&(pulledSum>0||deletedSum>0)){
     const bits=[];
-    if(res.pulled)bits.push('받음 '+res.pulled+'건');
-    if(res.deleted)bits.push('삭제 '+res.deleted+'건');
+    if(pulledSum)bits.push('받음 '+pulledSum+'건');
+    if(deletedSum)bits.push('삭제 '+deletedSum+'건');
     showToast('☁️ 다른 기기 변경사항 반영 ('+bits.join(' · ')+')',{type:'info',duration:3200});
    }
   }
  }catch(err){
-  if(reason==='save'){
-   showToast('Google 자동 동기화 지연 · '+friendlyError(err),{type:'warn',duration:4500});
+  if(reason==='save'||reason==='signin'){
+   showToast('클라우드 자동 동기화 지연 · '+friendlyError(err),{type:'warn',duration:4500});
   }
  }finally{
   autoSyncBusy=false;
   updateSyncHeaderBtn();
-  if($('#sync')?.open)updateDriveUi();
+  if($('#sync')?.open){updateCloudUi();updateDriveUi();}
   if(pendingSaveResync){
    pendingSaveResync=false;
    scheduleAutoDriveSync();
@@ -2634,7 +2694,7 @@ async function runBackgroundDriveSync({reason='save',notifyIfPulled=false}={}){
  }
 }
 function scheduleAutoDriveSync(){
- if(!isDriveConnected()||typeof navigator!=='undefined'&&navigator.onLine===false)return;
+ if((!isSupabaseSignedIn()&&!isDriveConnected())||typeof navigator!=='undefined'&&navigator.onLine===false)return;
  clearTimeout(autoSyncTimer);
  autoSyncTimer=setTimeout(()=>runBackgroundDriveSync({reason:'save',notifyIfPulled:false}),700);
 }
@@ -2678,17 +2738,86 @@ function updateDriveUi(){
  }
  updateSyncHeaderBtn();
 }
+function updateCloudUi(){
+ const meta=$('#cloudMeta'),signInBtn=$('#cloudSignInBtn'),syncNowBtn=$('#cloudSyncNowBtn'),signOutBtn=$('#cloudSignOutBtn');
+ const user=getSupabaseUser();
+ const signedIn=isSupabaseSignedIn();
+ if(signInBtn)signInBtn.hidden=signedIn;
+ if(syncNowBtn)syncNowBtn.hidden=!signedIn;
+ if(signOutBtn)signOutBtn.hidden=!signedIn;
+ if(meta){
+  if(signedIn){
+   const last=getLastCloudSync();
+   const formatted=last?new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'동기화 대기 중';
+   meta.textContent='● 로그인 유지 중 · '+(user?.email||cloudDisplayName(user))+' · 마지막 '+formatted;
+   meta.hidden=false;
+  }else{
+   meta.hidden=true;
+  }
+ }
+ updateSyncHeaderBtn();
+}
+updateCloudUi();
 updateSyncHeaderBtn();
 for(const t of document.querySelectorAll('[data-sync-tab]')){
  t.onclick=()=>{
   const mode=t.dataset.syncTab;
   for(const b of document.querySelectorAll('[data-sync-tab]')){const on=b.dataset.syncTab===mode;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on))}
+  const cloudP=$('#syncPanelCloud');
+  if(cloudP)cloudP.hidden=mode!=='cloud';
   $('#syncPanelGdrive').hidden=mode!=='gdrive';
   $('#syncPanelBackup').hidden=mode!=='backup';
   $('#syncPanelS3').hidden=mode!=='s3';
   $('#syncStatus').textContent='';
  };
 }
+$('#cloudSignInBtn')?.addEventListener('click',async()=>{
+ const btn=$('#cloudSignInBtn');
+ btn.disabled=true;
+ $('#syncStatus').textContent='Google 로그인 페이지로 이동 중…';
+ try{
+  await signInWithGoogle();
+ }catch(err){
+  $('#syncStatus').textContent='로그인 시작 실패 · '+friendlyError(err);
+  btn.disabled=false;
+ }
+});
+$('#cloudSyncNowBtn')?.addEventListener('click',async()=>{
+ const btn=$('#cloudSyncNowBtn');
+ btn.disabled=true;
+ $('#syncStatus').textContent='클라우드 동기화 중…';
+ try{
+  const res=await syncSupabaseCloud({silent:false});
+  lastBgSyncAt=Date.now();
+  notes=await loadNotesSafe();
+  profile();render();
+  if($('#detail').open&&active&&!$('#tastingDialog').open)detail(active);
+  updateCloudUi();
+  $('#syncStatus').textContent=res?.message||'클라우드 동기화 완료';
+ }catch(err){
+  $('#syncStatus').textContent='동기화 실패 · '+friendlyError(err);
+ }finally{
+  btn.disabled=false;
+ }
+});
+$('#cloudSignOutBtn')?.addEventListener('click',async()=>{
+ try{
+  await signOutSupabase();
+  updateCloudUi();
+  $('#syncStatus').textContent='로그아웃되었습니다. (이 기기의 기록은 그대로 유지됩니다.)';
+ }catch(err){
+  $('#syncStatus').textContent='로그아웃 실패 · '+friendlyError(err);
+ }
+});
+initSupabaseAuth(async(user,event)=>{
+ updateCloudUi();
+ if(user){
+  if(event==='SIGNED_IN'){
+   showToast('✅ Google 로그인 완료 · 클라우드 자동 동기화가 활성화되었습니다.',{type:'info',duration:3400});
+  }
+  await runBackgroundDriveSync({reason:event==='SIGNED_IN'?'signin':'resume',notifyIfPulled:true});
+ }
+});
 $('#backupExportBtn')?.addEventListener('click',async()=>{
  const status=t=>$('#syncStatus').textContent=t;
  try{
@@ -2726,7 +2855,7 @@ $('#backupImportInput')?.addEventListener('change',async e=>{
   status('불러오기 실패 · '+friendlyError(err));
  }
 });
-$('#syncOpen').onclick=()=>{updateDriveUi();$('#syncStatus').textContent='';$('#sync').showModal()};
+$('#syncOpen').onclick=()=>{updateCloudUi();updateDriveUi();$('#syncStatus').textContent='';$('#sync').showModal()};
 $('#sync').onclose=()=>{for(const k of ['accessKeyId','secretAccessKey','sessionToken'])$('#cloud').elements[k].value=''};
 $('#gdriveDisconnect').onclick=()=>{disconnectDrive();updateDriveUi();$('#syncStatus').textContent='Google 드라이브 연결을 해제했습니다.'};
 $('#gdriveForm').onsubmit=async e=>{

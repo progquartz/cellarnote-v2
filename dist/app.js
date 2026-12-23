@@ -434,7 +434,7 @@ function restoreInitialUrlState(){
  const cat=p.get('cat');
  if(cat&&(isPersonalCat(cat)||CATEGORIES.some(c=>c.id===cat))){category=cat;syncKindBoostForCategory(category)}
  const tb=p.get('tab');
- if(tb&&['all','official','jamsil','dailyshot','dailyshot-store'].includes(tb))tab=tb;
+ if(tb&&['all','official','jamsil','dailyshot','dailyshot-store','winenara','kihya'].includes(tb))tab=tb;
  const q=p.get('q');
  if(q&&$('#search'))$('#search').value=q;
  const tp=p.get('type');
@@ -597,6 +597,8 @@ function closeSearchPopover(){
 function filterByChannel(arr,ch){
  if(ch==='official')return arr.filter(w=>w.source==='official'||w.offers?.some(o=>o[5]==='bottlebunker'));
  if(ch==='jamsil')return arr.filter(w=>w.source==='jamsil'||w.offers?.some(o=>o[5]==='jamsil'));
+ if(ch==='winenara')return arr.filter(w=>w.source==='winenara'||w.offers?.some(o=>o[5]==='winenara'));
+ if(ch==='kihya')return arr.filter(w=>w.source==='kihya'||w.offers?.some(o=>o[5]==='kihya'));
  if(ch==='dailyshot'){
   return arr.filter(w=>
    (w.source==='dailyshot'&&(w.pickupType==='nationwide'||w.pickupType==='delivery'||w.hasBothPickup))
@@ -920,12 +922,15 @@ function img(w){const u=String(w.img||'');return /^(https:\/\/|(?:\.\/)?(?:asset
 const stockLabels={in:'재고 있음',out:'품절',unknown:'재고 미확인'};
 function stock(w){
  if(w.source==='dailyshot')return ['in',null];
+ if(w.source==='winenara'||w.source==='kihya')return [w.stockStatus||'in',null];
  const base=window.STOCK?.[w.id] ?? ['unknown',null];
  if(base[0]!=='in'&&w.offers?.some(o=>o[3]==='in'))return ['in',base[1]];
  return base;
 }
 function scope(w){
  if(w.source==='dailyshot')return w.pickupLabel||'데일리샷 픽업';
+ if(w.source==='winenara')return w.pickupLabel||'와인나라 직영 8개점';
+ if(w.source==='kihya')return w.pickupLabel||'키햐 전국픽업';
  return w.source==='official'?'전 지점 합산':'잠실점';
 }
 function checkedTime(w){
@@ -1110,7 +1115,7 @@ function renderCardHtml(w,absIdx,ctx){
  }
  const stShort=isStoreBest
   ?(storeReg?'매장 방문 필요 · '+storeReg:'매장 방문 필요')
-  :(w.source==='dailyshot'?(w.pickupType==='delivery'?'택배배송':'전국픽업'):(stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인'));
+  :(w.source==='dailyshot'?(w.pickupType==='delivery'?'택배배송':'전국픽업'):w.source==='winenara'?'와인나라 픽업':w.source==='kihya'?'키햐 픽업':(stCode==='in'?(w.source==='jamsil'?'잠실 재고':'재고 있음'):stCode==='out'?'품절':'재고 미확인'));
  const ownedQty=Number(cellarMap.get(String(w.id))?.qty||0);
  const valG=valueGradeFromScore(valScore);
  const stClass=isStoreBest?'is-store':('is-'+stCode);
@@ -1329,7 +1334,7 @@ function render(){
   return (rec(b)+budgetBonus(b)+bB)-(rec(a)+budgetBonus(a)+bA);
  });
  maxPage=Math.max(1,Math.ceil(list.length/pageSize));page=Math.max(0,Math.min(page,maxPage-1));
- const chDesc=tab==='all'?'보틀벙커 · 데일리샷 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':tab==='dailyshot'?'데일리샷 전국픽업 · 택배':'데일리샷 특정 매장 직접 방문';
+ const chDesc=tab==='all'?'보틀벙커 · 데일리샷 · 와인나라 · 키햐 최저가 모음':tab==='official'?'보틀벙커에서 만나는 술':tab==='jamsil'?'보틀벙커 잠실점 픽업':tab==='dailyshot'?'데일리샷 전국픽업 · 택배':tab==='winenara'?'와인나라 직영 8개점 픽업':tab==='kihya'?'키햐 전국픽업':'데일리샷 특정 매장 직접 방문';
  const desc=isJournal?'내가 마신 술':isCellar?'내가 가진 술':isWishlist?'마셔보고 싶은 술':isAll?chDesc:((catMeta?catMeta.label+' · ':'')+chDesc);
  const ratedCount=list.filter(w=>w.rating>0).length;
  const loadTag=!dbLoadState.done?'<span class="sp-db-loading"><i class="sp-db-spinner"></i>셀러 불러오는 중 ('+dbLoadState.wave+'/'+dbLoadState.totalWaves+')</span> ':'';
@@ -1430,7 +1435,7 @@ function render(){
    scheduleRender(true);
    await Promise.all([
     loadScriptAsync('stock.js?v=20261218d'),
-    loadScriptAsync('stores.js?v=20261222a'),
+    loadScriptAsync('stores.js?v=20261222b'),
     loadScriptAsync('prices.js?v=20261207c'),
     loadScriptAsync('liquor_ratings.js?v=20261207c'),
     loadScriptAsync('liquor_taste.js?v=20261207c'),
@@ -1446,7 +1451,7 @@ function render(){
    // Wave 2: Bottle Bunker wines + multi-channel offers + wine tastes
    await Promise.all([
     loadScriptAsync('catalog.js'),
-    loadScriptAsync('offers.js?v=20261215j'),
+    loadScriptAsync('offers.js?v=20261222b'),
     loadScriptAsync('taste.js?v=20261207c'),
    ]);
    refreshExistingHydration();
@@ -1457,12 +1462,14 @@ function render(){
    scheduleRender(true);
    checkPendingDeepLink();
 
-   // Wave 3: Dailyshot full catalog + 11-profile full flavor index
+   // Wave 3: Dailyshot + Partner (Winenara/Kihya) catalogs + 11-profile full flavor index
    await Promise.all([
     loadScriptAsync('dailyshot_catalog.js?v=20261215j'),
+    loadScriptAsync('partner_catalog.js?v=20261222b'),
     loadScriptAsync('flavor_index.js?v=20261215i'),
    ]);
    ingestCatalogItems(window.DAILYSHOT_CATALOG);
+   ingestCatalogItems(window.PARTNER_CATALOG);
    prepareSearchIndex(data);
    profile();
    dbLoadState.done=true;
@@ -2308,7 +2315,7 @@ function detail(w,{fromHistory=false}={}){
   '<div class="detail-hero">'
    +'<div class="mini">'+img(w)+'</div>'
    +'<div class="detail-title">'
-    +'<small>'+esc(w.source==='dailyshot'?(w.pickupLabel||'데일리샷')+' · '+(w.kind||'주류'):isLiq?'보틀벙커 공식 · '+(w.kind||'주류'):w.source==='official'?'공식 카탈로그':'데일리샷 잠실점 등재')+'</small>'
+    +'<small>'+esc(w.source==='dailyshot'?(w.pickupLabel||'데일리샷')+' · '+(w.kind||'주류'):w.source==='winenara'?'와인나라 직영 · '+(w.kind||'와인'):w.source==='kihya'?'키햐 전국픽업 · '+(w.kind||'주류'):isLiq?'보틀벙커 공식 · '+(w.kind||'주류'):w.source==='official'?'공식 카탈로그':'데일리샷 잠실점 등재')+'</small>'
     +'<h2>'+esc(w.name)+detailVolBadgeHtml+'</h2>'
     +'<div class="detail-sub">'+detailEnHtml+'<span class="detail-price">'+detailPriceHtml+'</span></div>'
     +detailRatingsHtml

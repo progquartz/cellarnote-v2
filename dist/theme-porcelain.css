@@ -6780,6 +6780,7 @@ dialog .close:focus:not(:focus-visible),
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex: 0 0 auto;
 }
 
 .pm-summary {
@@ -6817,6 +6818,7 @@ dialog .close:focus:not(:focus-visible),
   overflow: hidden;
   border: 1px solid #e6e9ef;
   background: #f4f6f9;
+  flex: 0 0 auto;
 }
 
 .pm-map-canvas {
@@ -6900,6 +6902,7 @@ dialog .close:focus:not(:focus-visible),
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 0 0 auto;
 }
 
 .pm-store-card {

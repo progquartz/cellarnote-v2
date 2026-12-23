@@ -7042,3 +7042,103 @@ dialog .close:focus:not(:focus-visible),
     height: 230px;
   }
 }
+
+/* ==========================================================================
+   When / Where 2-Axis Pickup Option Popover
+   ========================================================================== */
+.pickup-opt-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pickup-opt-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 60;
+  width: min(332px, calc(100vw - 24px));
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e6ed;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.pickup-opt-popover[hidden] {
+  display: none !important;
+}
+
+.pop-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pop-sec-k {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sp-ink-2);
+}
+
+.pop-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pop-chip {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid #dce2ec !important;
+  background: #f8f9fb !important;
+  color: var(--sp-ink) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.pop-chip:hover:not(:disabled):not(.is-on) {
+  background: #ffffff !important;
+  border-color: #94a3b8 !important;
+}
+
+.pop-chip.is-on {
+  background: #1a1d23 !important;
+  border-color: #1a1d23 !important;
+  color: #ffffff !important;
+}
+
+.pop-chip:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.pop-hint {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--sp-ink-3);
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .filters.sp-filters-2row:not(.is-mob-filters-open) .sp-filter-controls #pickupOptWrap {
+    display: none;
+  }
+
+  .pickup-opt-popover {
+    right: auto;
+    left: 0;
+  }
+}

@@ -98,9 +98,39 @@ function applyLivePrice(w){
   }
  }
 }
+function isOfferSourceAllowed(src){
+ const s=String(src||'');
+ if(pickupWhen==='today'){
+  if(s==='official'||s==='bottlebunker'||s==='jamsil'||s==='liquor')return true;
+  if(pickupWhere==='anywhere'&&s==='dailyshot-store')return true;
+  return false;
+ }
+ if(pickupWhere==='near'){
+  return s==='dailyshot'||s==='kihya';
+ }
+ if(pickupWhere==='direct'){
+  return s!=='dailyshot-store';
+ }
+ return true;
+}
+function matchesPickupMode(w){
+ if(Array.isArray(w.offers)&&w.offers.length){
+  return w.offers.some(o=>isOfferSourceAllowed(o[5]));
+ }
+ if(w.source==='dailyshot'){
+  const isStoreOnly=w.pickupType==='store'&&!w.hasBothPickup;
+  if(pickupWhen==='today')return pickupWhere==='anywhere'&&isStoreOnly;
+  if(pickupWhere==='near')return !isStoreOnly;
+  if(pickupWhere==='direct')return !isStoreOnly;
+  return true;
+ }
+ if(w.source==='kihya')return isOfferSourceAllowed('kihya');
+ if(w.source==='winenara')return isOfferSourceAllowed('winenara');
+ return isOfferSourceAllowed(w.source||'official');
+}
 function applyEffectiveOfferPricing(w){
  if(!Array.isArray(w._rawOffers)||!w._rawOffers.length)return;
- const activeOffs=excludeStoreOnly?w._rawOffers.filter(o=>o[5]!=='dailyshot-store'):w._rawOffers;
+ const activeOffs=w._rawOffers.filter(o=>isOfferSourceAllowed(o[5]));
  if(activeOffs.length){
   w.offers=activeOffs;
   w.offerCount=activeOffs.length;
@@ -233,7 +263,7 @@ async function loadNotesSafe(){
   return [];
  }
 }
-let notes=await loadNotesSafe(),category='all',tab='all',saleOnly=false,excludeStoreOnly=true,page=0,maxPage=1,visibleCount=pageSize,renderedCount=0,lastRenderCtx=null,list=[],active,historyMap,preferences;
+let notes=await loadNotesSafe(),category='all',tab='all',saleOnly=false,pickupWhen='any',pickupWhere='direct',pickupPopoverOpen=false,page=0,maxPage=1,visibleCount=pageSize,renderedCount=0,lastRenderCtx=null,list=[],active,historyMap,preferences;
 let activeRecBoosts=[],boostScoreMap=new Map();
 function renderRecBubbleBar(){
  const bar=$('#recBubbleBar');
@@ -399,7 +429,8 @@ function buildAppUrl(extraWineId){
  const st=$('#sort')?.value||'recommend';
  if(st&&st!=='recommend'&&st!=='relevance')p.set('sort',st);
  if(saleOnly)p.set('sale','1');
- if(!excludeStoreOnly)p.set('store','1');
+ if(pickupWhen!=='any')p.set('when',pickupWhen);
+ if(pickupWhere!=='direct')p.set('where',pickupWhere);
  const wid=extraWineId!==undefined?extraWineId:($('#detail')?.open&&active?String(active.id):'');
  if(wid)p.set('wine',wid);
  const qs=p.toString();
@@ -417,7 +448,8 @@ function currentHistoryState(modalId='',wineId=''){
   budget:$('#budget')?.value||'',
   sort:$('#sort')?.value||'recommend',
   sale:saleOnly,
-  nostore:excludeStoreOnly,
+  when:pickupWhen,
+  where:pickupWhere,
  };
 }
 function syncAppHistory({push=false,modal='',wine=''}={}){
@@ -451,9 +483,12 @@ function restoreInitialUrlState(){
  const st=p.get('sort');
  if(st&&$('#sort')&&[...$('#sort').options].some(o=>o.value===st))$('#sort').value=st;
  if(p.get('sale')==='1')saleOnly=true;
- if(p.get('store')==='1')excludeStoreOnly=false;
- else if(p.get('nostore')==='1')excludeStoreOnly=true;
- if(tab==='dailyshot-store')excludeStoreOnly=false;
+ const pw=p.get('when'),pwh=p.get('where');
+ if(pw==='today'||pw==='any')pickupWhen=pw;
+ if(pwh==='near'||pwh==='direct'||pwh==='anywhere')pickupWhere=pwh;
+ if(p.get('store')==='1')pickupWhere='anywhere';
+ if(pickupWhen==='today'&&pickupWhere==='near')pickupWhere='direct';
+ if(tab==='dailyshot-store')pickupWhere='anywhere';
  const wid=p.get('wine');
  if(wid)pendingDeepLinkWineId=wid;
  try{history.replaceState(currentHistoryState('',wid||''),'',buildAppUrl(wid||''))}catch{}
@@ -1100,7 +1135,7 @@ function renderCardHtml(w,absIdx,ctx){
  const valScore=value(w);
  const stCode=stock(w)[0];
  const bestOff=w.offers?.[0];
- const isStoreBest=!excludeStoreOnly&&(tab==='dailyshot-store'
+ const isStoreBest=pickupWhere==='anywhere'&&(tab==='dailyshot-store'
   ||(w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup)
   ||(bestOff&&bestOff[5]==='dailyshot-store'));
  let storeReg=w.storeRegion||'';
@@ -1223,7 +1258,7 @@ function render(){
  const drinkBoosts=activeRecBoosts.filter(b=>b.type==='kind');
  const softBoosts=activeRecBoosts.filter(b=>b.type!=='kind');
  const drinkMatchCtx={getMergedFlavor,getItemCategory:itemCategory};
- const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&matchesBudget(w.price,budgetVal)&&(!excludeStoreOnly||!isStoreOnlyItem(w))&&(!drinkBoosts.length||drinkBoosts.every(b=>matchesDrinkBoost(w,b,drinkMatchCtx))));
+ const preQueryBase=base.filter(w=>(!inventory||stock(w)[0]===inventory)&&matchesBudget(w.price,budgetVal)&&matchesPickupMode(w)&&(!drinkBoosts.length||drinkBoosts.every(b=>matchesDrinkBoost(w,b,drinkMatchCtx))));
  let filteredBase=preQueryBase.filter(w=>matchesCompiledQuery(w,compiledQuery));
  let usedFuzzy=false;
  let fuzzyRankMap=null;
@@ -1257,11 +1292,7 @@ function render(){
   saleBtn.classList.toggle('active',saleOnly);
   saleBtn.setAttribute('aria-pressed',String(saleOnly));
  }
- const exStoreBtn=$('#excludeStore');
- if(exStoreBtn){
-  exStoreBtn.classList.toggle('active',excludeStoreOnly);
-  exStoreBtn.setAttribute('aria-pressed',String(excludeStoreOnly));
- }
+ syncPickupOptUi();
  list=saleOnly?preSaleList.filter(w=>w.discountPct>=1):preSaleList;
  boostScoreMap=new Map();
  if(softBoosts.length){
@@ -1385,7 +1416,7 @@ function render(){
  if(saleOnly)condParts.push('할인 중');
  const emptyActions=[];
  if(budgetVal)emptyActions.push('<button type="button" class="empty-act-btn" data-empty-action="clear-budget">예산 전체로 넓히기</button>');
- if(excludeStoreOnly)emptyActions.push('<button type="button" class="empty-act-btn" data-empty-action="include-store">매장 방문 상품 포함</button>');
+ if(pickupWhen!=='any'||pickupWhere!=='anywhere')emptyActions.push('<button type="button" class="empty-act-btn" data-empty-action="include-store">어디든 · 여유 있게로 넓히기</button>');
  if(activeRecBoosts.length||rawSearchText.trim()||saleOnly||hasFlavorFilter){
   emptyActions.push('<button type="button" class="empty-act-btn is-primary" data-empty-action="reset-all">조건 초기화</button>');
  }
@@ -1541,8 +1572,7 @@ const searchOverlay=createSearchOverlay({
   const isPersonal=isPersonalCat(category);
   const catAll=isPersonal?getCategoryPool(category):data.filter(w=>w.source!=='jamsil');
   const base=isPersonal?catAll:filterByChannel(catAll,tab);
-  const isStoreOnly=w=>w.source==='dailyshot'&&w.pickupType==='store'&&!w.hasBothPickup;
-  return excludeStoreOnly?base.filter(w=>!isStoreOnly(w)):base;
+  return base.filter(w=>matchesPickupMode(w));
  },
  img,
  money,
@@ -1659,7 +1689,8 @@ $('#grid').onclick=e=>{
    resetBudget();
    page=0;visibleCount=pageSize;render();
   }else if(act==='include-store'){
-   excludeStoreOnly=false;
+   pickupWhen='any';
+   pickupWhere='anywhere';
    syncActivePricesForMode();
    page=0;visibleCount=pageSize;render();
   }else if(act==='reset-all'){
@@ -1686,9 +1717,9 @@ $('#grid').onkeydown=e=>{
 $('#sourceTabs').onclick=e=>{
  if(e.target.dataset.tab){
   tab=e.target.dataset.tab;
-  const prevEx=excludeStoreOnly;
-  if(tab==='dailyshot-store')excludeStoreOnly=false;
-  if(prevEx!==excludeStoreOnly)syncActivePricesForMode();
+  const prevWhere=pickupWhere;
+  if(tab==='dailyshot-store')pickupWhere='anywhere';
+  if(prevWhere!==pickupWhere)syncActivePricesForMode();
   page=0;visibleCount=pageSize;render();syncAppHistory({push:true});
  }
 };
@@ -1700,13 +1731,85 @@ $('.filters').oninput=e=>{
  scheduleRender(false);
 };
 $('#saleOnly').onclick=()=>{saleOnly=!saleOnly;page=0;visibleCount=pageSize;render()};
-$('#excludeStore')?.addEventListener('click',()=>{
- excludeStoreOnly=!excludeStoreOnly;
- if(excludeStoreOnly&&tab==='dailyshot-store')tab='all';
- syncActivePricesForMode();
- page=0;visibleCount=pageSize;
- render();
- if($('#detail')?.open&&active)detail(active,{fromHistory:true});
+function pickupOptButtonLabel(){
+ if(pickupWhen==='today'){
+  return pickupWhere==='anywhere'?'⚡ 오늘 · 어디든 ▾':'⚡ 오늘 · 직영 ▾';
+ }
+ if(pickupWhere==='near')return '🏠 집 근처 픽업 ▾';
+ if(pickupWhere==='anywhere')return '🧭 모든 매장 ▾';
+ return '📍 직영 · 근처 ▾';
+}
+function syncPickupOptUi(){
+ const btn=$('#pickupOptBtn');
+ const pop=$('#pickupOptPopover');
+ const isNonDefault=pickupWhen!=='any'||pickupWhere!=='direct';
+ if(btn){
+  btn.textContent=pickupOptButtonLabel();
+  btn.classList.toggle('active',isNonDefault);
+  btn.setAttribute('aria-expanded',String(pickupPopoverOpen));
+ }
+ if(!pop)return;
+ pop.hidden=!pickupPopoverOpen;
+ if(!pickupPopoverOpen)return;
+ const nearDisabled=pickupWhen==='today';
+ pop.innerHTML=
+  '<div class="pop-sec">'
+   +'<div class="pop-sec-k">언제 필요하세요?</div>'
+   +'<div class="pop-chip-row">'
+    +'<button type="button" class="pop-chip'+(pickupWhen==='any'?' is-on':'')+'" data-pw="any">여유 있어요</button>'
+    +'<button type="button" class="pop-chip'+(pickupWhen==='today'?' is-on':'')+'" data-pw="today">⚡ 오늘 바로</button>'
+   +'</div>'
+  +'</div>'
+  +'<div class="pop-sec">'
+   +'<div class="pop-sec-k">어디서 받을까요?</div>'
+   +'<div class="pop-chip-row">'
+    +'<button type="button" class="pop-chip'+(pickupWhere==='near'?' is-on':'')+'" data-pwh="near"'+(nearDisabled?' disabled title="집 근처 픽업·택배는 배송 2~3일이 소요돼요"':'')+'>🏠 집 근처에서</button>'
+    +'<button type="button" class="pop-chip'+(pickupWhere==='direct'?' is-on':'')+'" data-pwh="direct">🏢 직영 매장까지</button>'
+    +'<button type="button" class="pop-chip'+(pickupWhere==='anywhere'?' is-on':'')+'" data-pwh="anywhere">🧭 어디든</button>'
+   +'</div>'
+   +(nearDisabled
+    ?'<p class="pop-hint">⚡ 오늘 바로 수령 가능한 오프라인 매장(보틀벙커'+(pickupWhere==='anywhere'?' · 제휴 단독 매장':'')+')만 보여드려요.</p>'
+    :'<p class="pop-hint">'+(pickupWhere==='near'?'데일리샷 전국픽업·택배와 키햐 전국픽업만 모아봐요.':pickupWhere==='direct'?'집 근처 픽업 + 보틀벙커·와인나라 직영점까지 함께 봐요.':'특정 단독 매장 방문 상품까지 전체 채널을 모두 보여드려요.')+'</p>')
+  +'</div>';
+}
+$('#pickupOptBtn')?.addEventListener('click',e=>{
+ e.stopPropagation();
+ pickupPopoverOpen=!pickupPopoverOpen;
+ syncPickupOptUi();
+});
+$('#pickupOptPopover')?.addEventListener('click',e=>{
+ e.stopPropagation();
+ const wBtn=e.target.closest('[data-pw]');
+ if(wBtn){
+  pickupWhen=wBtn.dataset.pw;
+  if(pickupWhen==='today'&&pickupWhere==='near')pickupWhere='direct';
+  syncActivePricesForMode();
+  page=0;visibleCount=pageSize;
+  render();
+  if($('#detail')?.open&&active)detail(active,{fromHistory:true});
+  return;
+ }
+ const whBtn=e.target.closest('[data-pwh]');
+ if(whBtn&&!whBtn.disabled){
+  pickupWhere=whBtn.dataset.pwh;
+  if(pickupWhere!=='anywhere'&&tab==='dailyshot-store')tab='all';
+  syncActivePricesForMode();
+  page=0;visibleCount=pageSize;
+  render();
+  if($('#detail')?.open&&active)detail(active,{fromHistory:true});
+ }
+});
+document.addEventListener('click',e=>{
+ if(pickupPopoverOpen&&!e.target.closest('#pickupOptWrap')){
+  pickupPopoverOpen=false;
+  syncPickupOptUi();
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&pickupPopoverOpen){
+  pickupPopoverOpen=false;
+  syncPickupOptUi();
+ }
 });
 function openFlavorModal(){
  const allowSwitch=category==='all'||isPersonalCat(category)||category==='gin_vodka'||category==='rum_tequila'||category==='brandy_liqueur'||category==='etc';
@@ -2697,7 +2800,7 @@ function pickSommelierBottles(budgetId,moodId,offset=0){
  const kindSet=new Set(mObj.kinds||[]);
  const basePool=data.filter(w=>{
   if(w.source==='jamsil')return false;
-  if(excludeStoreOnly&&isStoreOnlyItem(w))return false;
+  if(!matchesPickupMode(w))return false;
   if(bObj.range&&!matchesBudget(w.price,bObj.range))return false;
   return true;
  });
@@ -2879,7 +2982,8 @@ window.addEventListener('popstate',e=>{
   }
   if(st.sort&&$('#sort')&&$('#sort').value!==st.sort){$('#sort').value=st.sort;needRender=true}
   if(st.sale!==undefined&&Boolean(st.sale)!==saleOnly){saleOnly=Boolean(st.sale);needRender=true}
-  if(st.nostore!==undefined&&Boolean(st.nostore)!==excludeStoreOnly){excludeStoreOnly=Boolean(st.nostore);syncActivePricesForMode();needRender=true}
+  if(st.when&&st.when!==pickupWhen){pickupWhen=st.when;syncActivePricesForMode();needRender=true}
+  if(st.where&&st.where!==pickupWhere){pickupWhere=st.where;syncActivePricesForMode();needRender=true}
   if(needRender){
    visibleCount=pageSize;
    render();

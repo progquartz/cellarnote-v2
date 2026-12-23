@@ -557,7 +557,7 @@
         const arrow = mobFilterToggle.querySelector('.sp-mf-arrow');
         if (arrow) arrow.textContent = open ? '▴' : '▾';
       });
-      [budgetSelect, sortSelect, mobFilterToggle, saleBtn, document.getElementById('excludeStore'), document.getElementById('flavorFilterBtn')].forEach(el => {
+      [budgetSelect, sortSelect, mobFilterToggle, saleBtn, document.getElementById('pickupOptWrap'), document.getElementById('flavorFilterBtn')].forEach(el => {
         if (el) controlsGroup.appendChild(el);
       });
       rowSecondary.appendChild(controlsGroup);
@@ -657,13 +657,13 @@
     const updateMobFilterBadge = () => {
       const btn = document.getElementById('mobFilterToggle');
       if (!btn) return;
-      const excludeBtn = document.getElementById('excludeStore');
+      const pickupBtn = document.getElementById('pickupOptBtn');
       const flavorBtn = document.getElementById('flavorFilterBtn');
       let cnt = 0;
       if (typeSelect?.value) cnt += 1;
       if (stockSelect && stockSelect.value !== 'in') cnt += 1;
       if (saleBtn?.getAttribute('aria-pressed') === 'true') cnt += 1;
-      if (excludeBtn && excludeBtn.getAttribute('aria-pressed') === 'false') cnt += 1;
+      if (pickupBtn?.classList.contains('active')) cnt += 1;
       if (flavorBtn?.classList.contains('active')) cnt += 1;
       const badge = btn.querySelector('.sp-mf-cnt');
       if (badge) {
@@ -681,7 +681,7 @@
     [typeSelect, stockSelect, budgetSelect, sortSelect].forEach(el => el?.addEventListener('change', onFilterChange));
     searchInput?.addEventListener('input', renderActiveFilters);
     saleBtn?.addEventListener('click', () => setTimeout(() => { renderActiveFilters(); updateMobFilterBadge(); }, 20));
-    document.getElementById('excludeStore')?.addEventListener('click', () => setTimeout(updateMobFilterBadge, 20));
+    document.getElementById('pickupOptWrap')?.addEventListener('click', () => setTimeout(updateMobFilterBadge, 20));
     document.getElementById('flavorFilterBtn')?.addEventListener('click', () => setTimeout(updateMobFilterBadge, 20));
     renderActiveFilters();
     updateMobFilterBadge();

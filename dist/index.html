@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=20261209a">
-  <link rel="stylesheet" href="theme-porcelain.css?v=20261222p">
+  <link rel="stylesheet" href="theme-porcelain.css?v=20261223a">
 </head>
 <body>
   <header>
@@ -61,7 +61,10 @@
           <option value="price">가격 낮은 순</option>
         </select>
         <button type="button" id="saleOnly" class="sale-toggle" aria-pressed="false">할인 중</button>
-        <button type="button" id="excludeStore" class="sale-toggle exclude-store-toggle active" aria-pressed="true" title="특정 매장 직접 방문이 필요한 상품을 목록에서 숨깁니다">매장 방문 제외</button>
+        <div class="pickup-opt-wrap" id="pickupOptWrap">
+          <button type="button" id="pickupOptBtn" class="sale-toggle pickup-opt-btn" aria-expanded="false" aria-haspopup="true" title="언제 · 어디서 수령할지 선택하세요">📍 직영 · 근처 ▾</button>
+          <div id="pickupOptPopover" class="pickup-opt-popover" role="region" aria-label="수령 방식 설정" hidden></div>
+        </div>
         <button type="button" id="flavorFilterBtn" class="flavor-toggle" aria-haspopup="dialog">향 · 맛</button>
       </section>
       <div id="recBubbleBar" class="rec-bubble-bar" hidden></div>
@@ -194,7 +197,7 @@
     <p id="syncStatus" role="status"></p>
   </dialog>
 
-  <script type="module" src="app.js?v=20261222q"></script></script>
-  <script defer src="interactive.js?v=20261222a"></script>
+  <script type="module" src="app.js?v=20261223a"></script>
+  <script defer src="interactive.js?v=20261223a"></script>
 </body>
 </html>

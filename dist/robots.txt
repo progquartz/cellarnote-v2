@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://progquartz.github.io/cellarnote-v2/sitemap.xml
